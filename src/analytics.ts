@@ -353,7 +353,10 @@ const NUMBER_RUN = /(?:\+\s*)?\d(?:[\d\s().-]*\d)?/g;
  *   (`8 (900) 123-45-67`, `4242 4242 4242 4242`);
  * - a bare run of 16 to 19 digits that passes the card checksum;
  * - a token: a piece of 20 or more letters and digits with at least two of
- *   each, between `_`, `-`, `.`, `~`, `+` or spaces (a JWT, an API key).
+ *   each, between `_`, `-`, `.`, `~`, `+`, `|`, `:`, `,`, `;`, `=`, `/` or
+ *   spaces (a JWT, an API key). Ad accounts join ids with any of these
+ *   (`gid|{gbid}|aid|{ad_id}`, `cid={campaign_id},aid={ad_id}`), so such a
+ *   value is many short ids, not one long token.
  *
  * A bare run of digits shorter than 16 or longer than 19 (`716512542`, a
  * 20-digit id) is an id and stays; outside the advertising fields the
@@ -375,7 +378,7 @@ export function adValuePersonal(v: string): boolean {
     if (n >= 9 && n <= 19 && (/[()]/.test(m) || groups.every((g) => g.length <= 4))) return true;
   }
   return v
-    .split(/[\s_.~+-]+/)
+    .split(/[\s_.~+|:,;=/-]+/)
     .some((seg) => seg.length >= 20 && /\d.*\d/.test(seg) && /[A-Za-z].*[A-Za-z]/.test(seg));
 }
 

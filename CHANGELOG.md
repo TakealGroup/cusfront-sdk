@@ -4,6 +4,16 @@ All notable changes to `@takeal/cusfront-sdk` are documented here. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- Page views keep an ad tag whose ids are joined with `|`, `:`, `,`, `;`,
+  `=` or `/`. Yandex Direct's `utm_content` template
+  (`gid|{gbid}|aid|{ad_id}|…`) used to read as one long token, so the tag
+  was dropped before it reached Metrica. E-mail addresses, phone numbers,
+  card numbers and tokens are still dropped, wherever they sit in the tag.
+
 ## [0.9.4] — 2026-12-01
 
 ### Fixed

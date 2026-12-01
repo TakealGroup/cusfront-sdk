@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   _resetAnalyticsForTests,
+  adValuePersonal,
   identify,
   initAnalytics,
   maskRecordedText,
@@ -143,6 +144,10 @@ describe("advertising fields", () => {
     "https://example.com/?utm_source=telegram&utm_medium=post&utm_campaign=spring-promo&utm_content=banner.v2",
     // Other click ids.
     "https://example.com/?gclid=Cj0KCQiA_test-Value.1~x&fbclid=IwAR0synthetic_Value-1&msclkid=0123456789abcdef0123456789abcdef&rb_clickid=900000001-abc",
+    // Direct's gid|{gbid}|aid|{ad_id}|{phrase_id}_{retargeting_id}.
+    `https://example.com/?utm_source=yandex&utm_medium=cpc&utm_campaign=700000001&utm_content=gid%7C5512345678%7Caid%7C16512345678%7C51234567890_0&yclid=${YCLID}`,
+    // Ids joined with `:`, `=` and `,`.
+    "https://example.com/?utm_campaign=spring_sale:716512542:16512345678&utm_content=cid%3D123456789%2Caid%3D16512345678",
   ];
 
   it("keeps campaign tags and click ids byte for byte", () => {
@@ -160,10 +165,53 @@ describe("advertising fields", () => {
       "utm_content=card-4242424242424242",
       "utm_content=eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.c2lnbmF0dXJlLXRlc3Q",
       "utm_term=key_sk3Tq9Lz7Xc2Vb8Nm4Kd6Fg1",
+      "utm_content=aid%7Csk3Tq9Lz7Xc2Vb8Nm4Kd6Fg1",
+      "utm_content=gid%7C%2B7%20900%20000-00-00",
     ];
     for (const extra of smuggled) {
       expect(sanitizeUrl(`${base}&${extra}`), extra).toBe(base);
     }
+  });
+
+  it("reads tag values the way the server does", () => {
+    // The same lists as the server's own test of this rule.
+    const keep = [
+      "716512542",
+      "7165125420",
+      "716512542000001",
+      "71651254200000000001",
+      "name_716512542",
+      "Brand Search C1 716512542",
+      "2026-11-23",
+      "ad-8765432101-search",
+      "4242424242424241",
+      "gid|5512345678|aid|16512345678|51234567890_0",
+      "gid|5512345678|aid|16512345678",
+      "spring_sale:716512542:16512345678",
+      "716512542:16512345678",
+      "cid=123456789,aid=16512345678",
+      "cid=123456789;aid=16512345678",
+      "campaign/716512542/ad/16512345678",
+    ];
+    for (const v of keep) expect(adValuePersonal(v), v).toBe(false);
+    const drop = [
+      "a@b.c",
+      "+79000000000",
+      "+7 900 000-00-00",
+      "8 (900) 000-00-00",
+      "900.000.00.00",
+      "4242 4242 4242 4242",
+      "4242424242424242",
+      "abcdEFGH1234ijklMNOP5678",
+      "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.c2lnbmF0dXJlLXRlc3Q",
+      "aid|sk3Tq9Lz7Xc2Vb8Nm4Kd6Fg1",
+      "sid:9f8e7d6c5b4a39281706f5e4d3c2b1a0",
+      "key=c2VjcmV0LXRlc3QtdmFsdWUxMjM0NTY3OA==",
+      "gid|+7 900 000-00-00",
+      "aid=8 (900) 000-00-00",
+      "card|4242424242424242",
+    ];
+    for (const v of drop) expect(adValuePersonal(v), v).toBe(true);
   });
 
   it("still drops personal data in other parameters of the same address", () => {
