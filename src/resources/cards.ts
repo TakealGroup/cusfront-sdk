@@ -74,10 +74,12 @@ export type CardStatus =
  * Who made the card's last status change. `provider` on a `frozen` card
  * means the issuer froze it (a risk check, a lost-card report): the holder
  * cannot unfreeze it, so do not offer the button; say the freeze is lifted
- * through the issuer's support. `holder` and `operator` freezes are undone
- * with `unfreeze()` as usual.
+ * through the issuer's support. `organization` on a `frozen` card means the
+ * organization that issued the card froze it: the holder cannot unfreeze it
+ * either, only the organization can. A `holder` freeze is undone with
+ * `unfreeze()` as usual.
  */
-export type CardStatusSource = "holder" | "operator" | "provider";
+export type CardStatusSource = "holder" | "operator" | "provider" | "organization";
 
 /** `virtual` cards show their numbers in the app; `physical` cards are plastic and have a PIN. */
 export type CardForm = "virtual" | "physical";
@@ -1114,7 +1116,7 @@ export class CardsResource {
 
   /**
    * Freeze the caller's own card. Reversible via {@link unfreeze} while
-   * `status_source` is `holder` or `operator`. The optional `reason` is
+   * `status_source` is `holder`. The optional `reason` is
    * recorded on the audit trail. Resolves to the updated card. 404 if the
    * card isn't the caller's; 409 `card_locked` when support holds it; 501 if
    * the issuer can't freeze.
