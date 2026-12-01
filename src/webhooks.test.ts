@@ -1,3 +1,4 @@
+import { createHmac } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import {
   verifyWebhook,
@@ -130,4 +131,44 @@ describe("verifyWebhook", () => {
     const sig = await computeSignature(SECRET, payload);
     expect(await verifyWebhook({ payload, signatureHeader: sig, secret: SECRET })).toBe(true);
   });
+});
+
+// Node's Buffer.from / Buffer.concat hand out small bodies as views into a
+// shared 8 KB pool, which is what express.raw() gives a handler. The digest
+// must cover the body's own bytes, not the pool behind it (TKL-512).
+describe("byte views with an offset", () => {
+  const body = '{"event_type":"card.loaded","id":"22222222-2222-2222-2222-222222222222"}';
+  const expected = "sha256=" + createHmac("sha256", SECRET).update(body).digest("hex");
+
+  const cases: Array<[string, () => string | Uint8Array]> = [
+    ["Buffer.from(string)", () => Buffer.from(body)],
+    [
+      "Buffer.concat",
+      () => Buffer.concat([Buffer.from(body.slice(0, 10)), Buffer.from(body.slice(10))]),
+    ],
+    [
+      "Uint8Array view at a non-zero offset",
+      () => {
+        const bytes = new TextEncoder().encode(body);
+        const big = new Uint8Array(bytes.length + 64);
+        big.set(bytes, 32);
+        return new Uint8Array(big.buffer, 32, bytes.length);
+      },
+    ],
+    ["string", () => body],
+  ];
+
+  for (const [name, make] of cases) {
+    it(`${name}: computeSignature matches node:crypto and verifyWebhook accepts it`, async () => {
+      const payload = make();
+      if (typeof payload !== "string") {
+        // Guard: the case really is a view into a larger buffer.
+        expect(payload.byteLength).toBeLessThan(payload.buffer.byteLength);
+      }
+      expect(await computeSignature(SECRET, payload)).toBe(expected);
+      expect(await verifyWebhook({ payload, signatureHeader: expected, secret: SECRET })).toBe(
+        true,
+      );
+    });
+  }
 });

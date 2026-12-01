@@ -4,6 +4,23 @@ All notable changes to `@takeal/cusfront-sdk` are documented here. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.1] — 2026-12-01
+
+### Fixed
+
+- `verifyWebhook` and `computeSignature` work with a Node `Buffer` again.
+  A small `Buffer` (the body `express.raw()` hands you, or anything from
+  `Buffer.from` or `Buffer.concat`) usually sits inside a larger shared
+  memory block, and the SDK signed that whole block instead of the body.
+  Valid webhooks were rejected and `computeSignature` returned the wrong
+  value. A string, a `Uint8Array` or an `ArrayBuffer` always worked.
+
+### Changed
+
+- The SDK needs Node 20 or later. Node 18 only has Web Crypto behind a flag,
+  so webhook verification never ran on it out of the box, and Node 18 no
+  longer gets security fixes.
+
 ## [0.9.0] — 2026-11-26
 
 ### Added

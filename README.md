@@ -14,7 +14,7 @@ pnpm add @takeal/cusfront-sdk
 pnpm add zod
 ```
 
-Native `fetch` is required. Node ≥ 18, modern browsers, Bun, Deno, and React Native ≥ 0.74 (Hermes) all ship it out of the box. For older runtimes inject a polyfill via `createClient({ fetch })`.
+Native `fetch` is required. Node ≥ 20, modern browsers, Bun, Deno, and React Native ≥ 0.74 (Hermes) all ship it out of the box. For older runtimes inject a polyfill via `createClient({ fetch })`.
 
 ## Quick start
 
@@ -1550,7 +1550,7 @@ Available now:
 
 ### Verifying webhooks
 
-`verifyWebhook` is pure (no network) and isomorphic (Web Crypto — Node 18+,
+`verifyWebhook` is pure (no network) and isomorphic (Web Crypto — Node 20+,
 browsers, Bun, Deno, Workers). Verify against the **raw** request body bytes —
 not re-serialised JSON — using the secret your endpoint was provisioned with:
 
@@ -1558,7 +1558,7 @@ not re-serialised JSON — using the secret your endpoint was provisioned with:
 import { verifyWebhook, SIGNATURE_HEADER } from "@takeal/cusfront-sdk/webhooks";
 
 const ok = await verifyWebhook({
-  payload: rawBody,                              // string or Uint8Array, verbatim
+  payload: rawBody,                              // string, Uint8Array or Buffer, verbatim
   signatureHeader: req.headers[SIGNATURE_HEADER.toLowerCase()],
   secret: process.env.TAKEAL_WEBHOOK_SECRET!,
 });

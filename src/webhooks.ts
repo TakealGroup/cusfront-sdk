@@ -2,7 +2,7 @@
  * `@takeal/cusfront-sdk/webhooks` — Takeal webhook signature verification.
  *
  * Pure + isomorphic: zero network, zero deps. Uses Web Crypto (`crypto.subtle`),
- * available natively in Node 18+, modern browsers, Bun, Deno, and Cloudflare
+ * available natively in Node 20+, modern browsers, Bun, Deno, and Cloudflare
  * Workers. No Node `crypto` import, so the same bundle runs on the edge.
  *
  * ## What it verifies
@@ -25,7 +25,7 @@
  *
  * // In a raw-body-aware handler:
  * const ok = await verifyWebhook({
- *   payload: rawBodyText,                 // string or Uint8Array — the EXACT bytes
+ *   payload: rawBody,                     // string, Uint8Array or Buffer — the EXACT bytes
  *   signatureHeader: req.headers[SIGNATURE_HEADER.toLowerCase()],
  *   secret: process.env.TAKEAL_WEBHOOK_SECRET!,
  * });
@@ -108,7 +108,7 @@ function getSubtle(): SubtleCrypto {
   if (!c || !c.subtle) {
     throw new Error(
       "@takeal/cusfront-sdk/webhooks: Web Crypto (crypto.subtle) is not " +
-        "available in this runtime. Node >= 18, modern browsers, Bun, Deno, " +
+        "available in this runtime. Node >= 20, modern browsers, Bun, Deno, " +
         "and Workers all provide it.",
     );
   }
@@ -137,9 +137,10 @@ async function hmacSha256Hex(secret: string, body: ArrayBuffer): Promise<string>
 function toBytes(payload: string | Uint8Array | ArrayBuffer): ArrayBuffer {
   if (typeof payload === "string") return encodeUtf8(payload);
   if (payload instanceof ArrayBuffer) return payload;
-  // Copy the view's bytes into a standalone ArrayBuffer (handles offset/length
-  // sub-views and SharedArrayBuffer-backed arrays uniformly).
-  return payload.slice().buffer;
+  // Copy the view's bytes into a standalone ArrayBuffer. Not `slice()`: on a
+  // Node Buffer it returns another view, and `.buffer` is then the whole shared
+  // pool, so the HMAC covered kilobytes of unrelated memory (TKL-512).
+  return new Uint8Array(payload).buffer;
 }
 
 function encodeUtf8(s: string): ArrayBuffer {
