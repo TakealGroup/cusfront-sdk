@@ -4,6 +4,15 @@ All notable changes to `@takeal/cusfront-sdk` are documented here. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.8] — 2026-12-02
+
+### Fixed
+
+- A run of 16 to 19 digits in a campaign tag counts as a card number only
+  when it starts with 2 to 6 and passes the checksum. A 19-digit Yandex
+  Direct ad id that happened to pass the checksum used to drop
+  `utm_content` about one time in ten; it is now kept.
+
 ## [0.9.7] — 2026-12-02
 
 ### Changed
