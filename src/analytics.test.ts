@@ -192,6 +192,9 @@ describe("advertising fields", () => {
       "cid=123456789,aid=16512345678",
       "cid=123456789;aid=16512345678",
       "campaign/716512542/ad/16512345678",
+      // A 19-digit Direct ad id that passes the card checksum.
+      "1920000001234567895",
+      "gid|5512345678|aid|1920000001234567895|51234567890_0",
     ];
     for (const v of keep) expect(adValuePersonal(v), v).toBe(false);
     const drop = [
@@ -210,6 +213,8 @@ describe("advertising fields", () => {
       "gid|+7 900 000-00-00",
       "aid=8 (900) 000-00-00",
       "card|4242424242424242",
+      "4111111111111111",
+      "gid|5512345678|aid|4111111111111111|51234567890_0",
     ];
     for (const v of drop) expect(adValuePersonal(v), v).toBe(true);
   });

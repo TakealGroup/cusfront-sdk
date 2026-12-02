@@ -351,7 +351,9 @@ const NUMBER_RUN = /(?:\+\s*)?\d(?:[\d\s().-]*\d)?/g;
  *   groups split by spaces, dashes, dots or brackets with 9 to 19 digits in
  *   all, where a bracket is present or no group is longer than 4 digits
  *   (`8 (900) 123-45-67`, `4242 4242 4242 4242`);
- * - a bare run of 16 to 19 digits that passes the card checksum;
+ * - a bare run of 16 to 19 digits that starts with a digit card schemes use
+ *   (2 to 6) and passes the card checksum. Direct's ad ids are 19 digits
+ *   starting with 1, and one in ten of them passes the checksum;
  * - a token: a piece of 20 or more letters and digits with at least two of
  *   each, between `_`, `-`, `.`, `~`, `+`, `|`, `:`, `,`, `;`, `=`, `/` or
  *   spaces (a JWT, an API key). Ad accounts join ids with any of these
@@ -372,7 +374,7 @@ export function adValuePersonal(v: string): boolean {
       continue;
     }
     if (groups.length === 1) {
-      if (n >= 16 && n <= 19 && luhn(groups[0]!)) return true;
+      if (n >= 16 && n <= 19 && /^[2-6]/.test(groups[0]!) && luhn(groups[0]!)) return true;
       continue;
     }
     if (n >= 9 && n <= 19 && (/[()]/.test(m) || groups.every((g) => g.length <= 4))) return true;
