@@ -4,6 +4,17 @@ All notable changes to `@takeal/cusfront-sdk` are documented here. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.7] — 2026-12-02
+
+### Changed
+
+- `CardStatusSource` has a fourth value, `organization`: the organization
+  that issued the card froze it. The holder cannot unfreeze such a card,
+  only the organization or support can, so do not offer the button. Meister
+  0.9.7 reports it; older versions never do.
+- The description of `cards.freeze()` no longer says a holder can undo an
+  operator's freeze. Meister refuses that, and always did.
+
 ## [0.9.6] — 2026-12-01
 
 ### Fixed
