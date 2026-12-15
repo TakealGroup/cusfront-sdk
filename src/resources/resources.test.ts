@@ -534,6 +534,22 @@ describe("CardsResource", () => {
     expect(bodyOf(c5[0]!)).toEqual({ hidden: false });
   });
 
+  it("get hands back the name and address the card was issued to", async () => {
+    const { http } = rig({
+      ...CARD,
+      holder_name: "Alex Doe",
+      billing_address: { line1: "12 Marylebone Road", postal_code: "NW1 5LA", country: "GB" },
+    });
+    const out = await new CardsResource(http).get("card_1");
+    expect(out.holder_name).toBe("Alex Doe");
+    expect(out.billing_address?.postal_code).toBe("NW1 5LA");
+
+    const { http: h2 } = rig(CARD);
+    const bare = await new CardsResource(h2).get("card_1");
+    expect(bare.holder_name).toBeUndefined();
+    expect(bare.billing_address).toBeUndefined();
+  });
+
   it("get / list hit the right paths", async () => {
     const { captured, http } = rig(CARD);
     await new CardsResource(http).get("card_1");

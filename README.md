@@ -508,6 +508,22 @@ the amount).
 
 ## Card details and PIN
 
+`cards.get(id)` returns the card with the name and billing address it was
+issued to, for a checkout that asks for them. They come from what the
+platform stored, so the call doesn't count against the reveal limit and never
+carries the card number or CVV. Either field is absent when there is nothing
+to show: a card issued before the name was kept has no `holder_name`.
+
+```ts
+const c = await client.cards.get(card.id);
+c.holder_name;                  // "Alice Tester", or undefined
+c.billing_address?.postal_code; // "NW1 5LA", or undefined
+```
+
+`holder_name` is the name as it was sent to the issuer. The issuer may print
+it differently, in capitals for example; `cards.reveal()` gives the name
+exactly as it is on the card.
+
 `cards.reveal(id)` returns the full card number and CVV to the signed-in user,
 with the billing address the card is registered at and, when the platform
 keeps one, the `cardholder` (name, phone, address) a checkout asks for. No

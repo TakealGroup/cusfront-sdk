@@ -91,6 +91,7 @@ export type {
 } from "./resources/funding-options.js";
 export type {
   Card,
+  CardDetail,
   CardType,
   CardStatus,
   CardStatusSource,

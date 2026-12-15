@@ -301,6 +301,28 @@ export interface Card {
 }
 
 /**
+ * One card from {@link CardsResource.get}: the card, plus the name and
+ * address it was issued to. They come from what the platform stored, so
+ * reading them doesn't count against the reveal limit, and the card number
+ * and CVV are never here.
+ */
+export interface CardDetail extends Card {
+  /**
+   * The name the card was issued to, as it was sent to the card issuer. The
+   * issuer may print it differently, in capitals for example; a reveal shows
+   * the name exactly as it is on the card. Absent for cards issued before
+   * the name was kept, and from platforms before 0.9.10.
+   */
+  holder_name?: string;
+  /**
+   * The billing address the card is registered at, the same one a reveal
+   * shows: what a merchant's checkout asks for. Absent when there is none to
+   * show, and from platforms before 0.9.10.
+   */
+  billing_address?: BillingAddress;
+}
+
+/**
  * The balance of a closed card on its way to the card that replaced it. It
  * waits for the old card's issuer to return the money (`stage: "issuer"`),
  * then it is loaded onto this card (`stage: "loading"`); once it is there,
@@ -1064,9 +1086,12 @@ export class CardsResource {
     });
   }
 
-  /** Fetch one card by id. */
-  async get(id: string): Promise<Card> {
-    return this.http.get<Card>(`/me/cards/${encodeURIComponent(id)}`);
+  /**
+   * Fetch one card by id, with the name and billing address it was issued
+   * to (see {@link CardDetail}). 403 or 404 for someone else's card.
+   */
+  async get(id: string): Promise<CardDetail> {
+    return this.http.get<CardDetail>(`/me/cards/${encodeURIComponent(id)}`);
   }
 
   /** List the caller's cards, most recent first, hidden ones included. */
