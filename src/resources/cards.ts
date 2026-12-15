@@ -285,6 +285,15 @@ export interface Card {
   design: CardDesignRef;
   /** The product the card was issued from; `null` for cards issued without one. */
   product: { id: string; name: string } | null;
+  /**
+   * `true` when the user hid the card from their main list with
+   * {@link CardsResource.update}. It only changes what your screens show: a
+   * hidden card pays, tops up, freezes and closes like any other.
+   * {@link CardsResource.list} still returns hidden cards, so show them in a
+   * section of their own. Absent from platforms before 0.9.10: treat it as
+   * `false`.
+   */
+  hidden?: boolean;
   created_at: string;
   updated_at: string;
   /** Only on the result of `create`, when bonuses paid part of the price. */
@@ -775,6 +784,11 @@ export interface UpdateCardInput {
    * default. Sent as `design_id`.
    */
   designId?: string | null;
+  /**
+   * `true` hides the card from the user's main list, `false` brings it
+   * back. Works in any card status, even before the card is paid for.
+   */
+  hidden?: boolean;
 }
 
 /**
@@ -1035,14 +1049,16 @@ export class CardsResource {
   }
 
   /**
-   * Rename the caller's own card or change its design. Resolves to the
-   * updated card. 404 if the card isn't the caller's; 400 `invalid_name` /
-   * `design_not_allowed` on a bad value.
+   * Rename the caller's own card, change its design, or hide it from the
+   * main list and bring it back. Resolves to the updated card. 404 if the
+   * card isn't the caller's; 400 `invalid_name` / `design_not_allowed` on a
+   * bad value.
    */
   async update(id: string, input: UpdateCardInput): Promise<Card> {
     const body: Record<string, unknown> = {};
     if (input.name !== undefined) body["name"] = input.name;
     if (input.designId !== undefined) body["design_id"] = input.designId;
+    if (input.hidden !== undefined) body["hidden"] = input.hidden;
     return this.http.patch<Card>(`/me/cards/${encodeURIComponent(id)}`, {
       body,
     });
@@ -1053,7 +1069,7 @@ export class CardsResource {
     return this.http.get<Card>(`/me/cards/${encodeURIComponent(id)}`);
   }
 
-  /** List the caller's cards, most recent first. */
+  /** List the caller's cards, most recent first, hidden ones included. */
   async list(): Promise<Card[]> {
     return this.http.get<Card[]>("/me/cards");
   }

@@ -523,6 +523,15 @@ describe("CardsResource", () => {
     const { captured: c3, http: h3 } = rig(CARD);
     await new CardsResource(h3).update("card_1", { name: "Coffee", designId: "dsg_1" });
     expect(bodyOf(c3[0]!)).toEqual({ name: "Coffee", design_id: "dsg_1" });
+
+    const { captured: c4, http: h4 } = rig({ ...CARD, hidden: true });
+    const hid = await new CardsResource(h4).update("card_1", { hidden: true });
+    expect(hid.hidden).toBe(true);
+    expect(bodyOf(c4[0]!)).toEqual({ hidden: true });
+
+    const { captured: c5, http: h5 } = rig(CARD);
+    await new CardsResource(h5).update("card_1", { hidden: false });
+    expect(bodyOf(c5[0]!)).toEqual({ hidden: false });
   });
 
   it("get / list hit the right paths", async () => {

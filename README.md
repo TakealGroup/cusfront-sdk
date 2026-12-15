@@ -133,6 +133,27 @@ product are rejected with a 400 whose `code` says which check failed
 Calls without `productId` keep working as before: `type` is then required and
 the deployment picks the product.
 
+### Hidden cards
+
+A user with many cards can hide the ones they don't need on screen. Hiding
+only changes what your screens show: a hidden card pays, tops up, freezes,
+closes and sends notifications like any other, and it can be hidden or
+brought back in any status. The flag lives on the platform, so it is the same
+on every device. `cards.list()` returns every card, hidden ones included;
+split the list yourself:
+
+```ts
+const cards = await client.cards.list();
+const shown = cards.filter((c) => !c.hidden);  // the main list
+const hidden = cards.filter((c) => c.hidden);  // a "Hidden cards" section
+
+await client.cards.update(card.id, { hidden: true });  // hide
+await client.cards.update(card.id, { hidden: false }); // bring back
+```
+
+`hidden` is absent on platforms before 0.9.10; `!c.hidden` treats such cards
+as shown.
+
 ### Card states
 
 A card is not always ready the moment it comes back from `create()`:
