@@ -119,6 +119,13 @@ export interface ConsentTexts {
   /** Empty when the tenant has published no text for it. */
   documents: ConsentText[];
   /**
+   * Every document the consent refers to is published. When `false`,
+   * `identity_verification` and `biometric_processing` can't be given
+   * (409 `consent_text_missing`) and no identity check starts, so don't show
+   * the consent screen.
+   */
+  published: boolean;
+  /**
    * Signed in only: whether the user has given it and it still counts.
    * For `identity_verification` and `biometric_processing` a new version of
    * the text turns this back to `false`. `null` when not signed in.
@@ -194,6 +201,9 @@ export class ConsentsResource {
    * channel and the card.
    *
    * Errors: 400 `consent_required` for `terms` or `personal_data`,
+   * 409 `consent_text_missing`, `face_check_in_progress` and
+   * `verification_in_progress` for the identity-check consents (see
+   * {@link allowVerification} and {@link signBiometrics}),
    * 400 `unknown_consent`, 400 `card_not_allowed` (a card named with a kind
    * that takes none), 404 `not_found` (not one of the user's cards).
    */
@@ -233,6 +243,10 @@ export class ConsentsResource {
   /**
    * The user agreed on the consent screen to an identity check
    * (`identity_verification`). Every check needs it.
+   *
+   * Errors: 409 `consent_text_missing` (the tenant hasn't published the
+   * text). Withdrawing it with `set(VERIFICATION_CONSENT, false)` fails with
+   * 409 `verification_in_progress` while a check hasn't finished.
    */
   async allowVerification(channel?: ConsentChannel): Promise<Consents> {
     return this.set(VERIFICATION_CONSENT, true, channel);
@@ -243,7 +257,8 @@ export class ConsentsResource {
    * `biometric_processing` is signed this way. The code works for 5 minutes,
    * five codes an hour.
    *
-   * Errors: 409 `email_required` (no address on the account yet),
+   * Errors: 409 `consent_text_missing` (the tenant hasn't published the
+   * text), 409 `email_required` (no address on the account yet),
    * 409 `email_not_proven` (the user has to sign in once with a code sent to
    * it), 429 `too_many_requests`, 503 `delivery_failed`.
    */
@@ -257,7 +272,10 @@ export class ConsentsResource {
    * that looks at the face starts only after it.
    *
    * Errors: 401 `invalid_code` (wrong, expired or used; nothing is
-   * recorded).
+   * recorded), 409 `consent_text_missing` (the tenant hasn't published the
+   * text). Withdrawing it with `set(BIOMETRIC_CONSENT, false)` fails with
+   * 409 `face_check_in_progress` while a check that looks at the face hasn't
+   * finished.
    */
   async signBiometrics(input: SignConsentInput): Promise<Consents> {
     const body: {
