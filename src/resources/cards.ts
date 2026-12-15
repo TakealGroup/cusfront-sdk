@@ -308,10 +308,10 @@ export interface Card {
  */
 export interface CardDetail extends Card {
   /**
-   * The name the card was issued to, as it was sent to the card issuer. The
-   * issuer may print it differently, in capitals for example; a reveal shows
-   * the name exactly as it is on the card. Absent for cards issued before
-   * the name was kept, and from platforms before 0.9.10.
+   * The name on the card, the same one a reveal shows. An issuer that
+   * prints names its own way (in capitals, say) may differ in such details;
+   * a reveal shows the name exactly as the issuer has it. Absent when there
+   * is no name to show, and from platforms before 0.9.10.
    */
   holder_name?: string;
   /**

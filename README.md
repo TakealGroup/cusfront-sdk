@@ -520,9 +520,9 @@ c.holder_name;                  // "Alice Tester", or undefined
 c.billing_address?.postal_code; // "NW1 5LA", or undefined
 ```
 
-`holder_name` is the name as it was sent to the issuer. The issuer may print
-it differently, in capitals for example; `cards.reveal()` gives the name
-exactly as it is on the card.
+`cards.get()` and `cards.reveal()` show the same name and address. The one
+exception is an issuer that prints names its own way, in capitals for
+example: `cards.reveal()` gives the name exactly as the issuer has it.
 
 `cards.reveal(id)` returns the full card number and CVV to the signed-in user,
 with the billing address the card is registered at and, when the platform
