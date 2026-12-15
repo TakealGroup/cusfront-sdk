@@ -40,6 +40,7 @@ import { ConsentsResource } from "./resources/consents.js";
 import { ReceiptsResource } from "./resources/receipts.js";
 import { SupportResource } from "./resources/support.js";
 import { FundingOptionsResource } from "./resources/funding-options.js";
+import { VerificationResource } from "./resources/verification.js";
 import {
   CLIENT_HEADER,
   clientHeaderValue,
@@ -54,7 +55,14 @@ import { fetchReady, type ReadyInfo } from "./compat.js";
 
 export type { BrandConfig } from "./brand.js";
 export { resolveAssetUrl } from "./assets.js";
-export { ApiError, NetworkError, isApiError, isNetworkError } from "./error.js";
+export {
+  ApiError,
+  NetworkError,
+  VerificationRequiredError,
+  isApiError,
+  isNetworkError,
+  isVerificationRequired,
+} from "./error.js";
 export { defaultBrowserStore, inMemoryStore, type TokenStore } from "./token-store.js";
 export { SDK_VERSION } from "./version.js";
 export { SUPPORTED_MEISTER, satisfies } from "./compat.js";
@@ -236,6 +244,13 @@ export type {
   CookieChoiceInput,
 } from "./resources/consents.js";
 export { HOLDER_DATA_CONSENT, DISPUTE_DOCUMENTS_CONSENT } from "./resources/consents.js";
+export type {
+  Verification,
+  VerificationAttempt,
+  VerificationLevelDetails,
+  VerificationResource,
+  VerificationState,
+} from "./resources/verification.js";
 export type {
   Receipt,
   ReceiptKind,
@@ -420,6 +435,8 @@ export interface CusfrontClient {
   readonly history: HistoryResource;
   /** What the user agreed to; give or withdraw the optional consents. */
   readonly consents: ConsentsResource;
+  /** The user's identity verification level; start a check. */
+  readonly verification: VerificationResource;
   /** A numbered receipt for every payment. */
   readonly receipts: ReceiptsResource;
   /** The chat with support: messages, files, the conversation's status. */
@@ -491,6 +508,7 @@ export function createClient(opts: CreateClientOptions): CusfrontClient {
     attribution: new AttributionResource(http),
     history: new HistoryResource(http),
     consents: new ConsentsResource(http),
+    verification: new VerificationResource(http),
     receipts: new ReceiptsResource(http),
     support: new SupportResource(http),
   };

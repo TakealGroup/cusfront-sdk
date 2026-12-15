@@ -1079,6 +1079,52 @@ its own, given for the disputed card:
 await client.consents.allowDisputeDocuments({ cardId: card.id });
 ```
 
+### Identity verification
+
+Some features may need the user to verify who they are first: a card
+product, a plastic card, a way to top up. Which ones, and which level each
+needs, is up to the site. The lists say so: a card product and each method
+of `fundingOptions.list()` carry `required_level` (null when nothing is
+needed) and `verification_needed` (the user doesn't hold that level yet).
+Show the item with its price and send the user to the check instead of
+hiding it.
+
+```ts
+const v = await client.verification.get();
+// v.level: what the user holds; v.next_level: what a new check is for.
+const next = v.level_details.find((d) => d.level === v.next_level);
+showBeforeCheck(next?.opens, next?.needs); // the site's own words
+
+if (v.available) {
+  const attempt = await client.verification.start(); // or start("full")
+  window.location.assign(attempt.url!);
+}
+```
+
+The check runs on the provider's page. Afterwards the user comes back to
+the address the site set up, with `verificationSessionId` and `status` added
+to it. Don't go by that `status`, anyone can type it into the address. Call
+`client.verification.get()` and show what it says: `latest.state` and
+`level`. The result can take a few seconds to arrive, so ask again if
+`latest.state` is still `in_progress`.
+
+A feature used without its level throws `VerificationRequiredError`, a kind
+of `ApiError` with the level in `requiredLevel`. Nothing was charged.
+
+```ts
+import { isVerificationRequired } from "@takeal/cusfront-sdk";
+
+try {
+  await client.cards.order({ productId: product.id, method: "card", idempotencyKey });
+} catch (e) {
+  if (isVerificationRequired(e)) return goToVerification(e.requiredLevel);
+  throw e;
+}
+```
+
+When `available` is false, the site checks documents by hand: the user
+writes to support, and the level shows up in `get()` once given.
+
 ### From `client.blog`
 
 `client.blog` still works for one release and is marked deprecated. Same
@@ -1756,6 +1802,7 @@ Codes worth a wording of their own on the card screens:
 | `holder_data_consent_required` (409) | The card goes out with the user's real details and they have not agreed to that. | Show the consent screen, then order again with `holder_data_transfer`. |
 | `not_supported` (501) | This issuer cannot do that (take money back off a card, reveal, PIN). | Hide the control. |
 | `insufficient_funds` (402) | The wallet holds less than that. | Top up the wallet first. |
+| `verification_required` (403) | The feature needs an identity verification level the user doesn't hold. Thrown as `VerificationRequiredError`. | Lead them to the check for `e.requiredLevel`. |
 
 ## Development
 

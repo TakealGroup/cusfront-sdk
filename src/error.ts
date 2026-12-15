@@ -32,6 +32,25 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * 403 `verification_required`: the feature needs an identity verification
+ * level the user does not hold. Lead them to `client.verification` for
+ * `requiredLevel` instead of showing a plain refusal. Nothing was charged.
+ */
+export class VerificationRequiredError extends ApiError {
+  readonly isVerificationRequired = true as const;
+
+  constructor(
+    /** The level the feature needs. */
+    public readonly requiredLevel: string,
+    message: string,
+    body?: unknown,
+  ) {
+    super(403, "verification_required", message, body);
+    this.name = "VerificationRequiredError";
+  }
+}
+
 export class NetworkError extends Error {
   readonly isNetworkError = true as const;
 
@@ -47,6 +66,15 @@ export class NetworkError extends Error {
 /** Type guard — preferred over `instanceof` (bundler-safe). */
 export function isApiError(e: unknown): e is ApiError {
   return typeof e === "object" && e !== null && (e as { isApiError?: boolean }).isApiError === true;
+}
+
+/** Type guard for {@link VerificationRequiredError} (bundler-safe). */
+export function isVerificationRequired(e: unknown): e is VerificationRequiredError {
+  return (
+    typeof e === "object" &&
+    e !== null &&
+    (e as { isVerificationRequired?: boolean }).isVerificationRequired === true
+  );
 }
 
 export function isNetworkError(e: unknown): e is NetworkError {

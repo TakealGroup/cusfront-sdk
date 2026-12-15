@@ -42,6 +42,13 @@ export interface MethodTerms {
   max_amount: string | null;
   /** What one user may top up this way over 24 hours; `null` for no limit. */
   daily_limit_per_user: string | null;
+  /**
+   * The identity verification level this way of paying needs; `null` when
+   * it needs none. A top-up without it throws `VerificationRequiredError`.
+   */
+  required_level: string | null;
+  /** `required_level` is set and the user doesn't hold it yet. */
+  verification_needed: boolean;
 }
 
 /** One way to top up. */

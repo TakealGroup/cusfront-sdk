@@ -1,4 +1,4 @@
-import { ApiError, NetworkError } from "./error.js";
+import { ApiError, NetworkError, VerificationRequiredError } from "./error.js";
 import type { TokenStore } from "./token-store.js";
 
 /**
@@ -195,7 +195,14 @@ async function parseResponse<T>(resp: Response): Promise<T> {
   }
 
   if (!resp.ok) {
-    const errBody = (body ?? {}) as { code?: string; message?: string };
+    const errBody = (body ?? {}) as { code?: string; message?: string; required_level?: string };
+    if (errBody.code === "verification_required" && typeof errBody.required_level === "string") {
+      throw new VerificationRequiredError(
+        errBody.required_level,
+        errBody.message ?? "verification required",
+        body,
+      );
+    }
     throw new ApiError(
       resp.status,
       errBody.code ?? `http_${resp.status}`,

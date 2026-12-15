@@ -186,6 +186,17 @@ export interface CardProduct {
    */
   holder_data_required: boolean;
   /**
+   * The identity verification level this card needs; `null` when it needs
+   * none. Ordering it without the level throws `VerificationRequiredError`.
+   */
+  required_level: string | null;
+  /**
+   * `required_level` is set and the user doesn't hold it yet (always true
+   * on the public catalog): lead to `client.verification.start()` before
+   * the order.
+   */
+  verification_needed: boolean;
+  /**
    * What a card on this product costs to use, on top of the payments
    * themselves. A fee the card can't cover is owed and paid from the next
    * top-up (see `client.debt`). Every line is `"0"` when the product

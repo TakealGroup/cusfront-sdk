@@ -204,6 +204,8 @@ const PRODUCT: CardProduct = {
   },
   is_default: true,
   holder_data_required: false,
+  required_level: null,
+  verification_needed: false,
   tariff: {
     currency: "USD",
     operation_fixed: "0.3",
@@ -1191,6 +1193,8 @@ describe("FundingOptionsResource", () => {
             min_amount: null,
             max_amount: null,
             daily_limit_per_user: null,
+            required_level: null,
+            verification_needed: false,
           },
           {
             method: "sbp",
@@ -1201,6 +1205,8 @@ describe("FundingOptionsResource", () => {
             min_amount: "500",
             max_amount: "100000",
             daily_limit_per_user: "300000",
+            required_level: "full",
+            verification_needed: true,
           },
         ],
       },
