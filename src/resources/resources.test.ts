@@ -510,6 +510,19 @@ describe("CardsResource", () => {
     expect(captured[0]!.url).toBe("https://api.test/v1/me/cards/card_1/reveal");
   });
 
+  it("walletLink POSTs /me/cards/{id}/wallet-link and hands back the link with its expiry", async () => {
+    const link = {
+      url: "https://wallet.example.invalid/provision/abc",
+      expires_at: "2026-12-15T10:30:00Z",
+      wallets: ["apple_pay", "google_pay"],
+    };
+    const { captured, http } = rig(link);
+    const out = await new CardsResource(http).walletLink("card 1");
+    expect(out).toEqual(link);
+    expect(captured[0]!.url).toBe("https://api.test/v1/me/cards/card%201/wallet-link");
+    expect(captured[0]!.init.method).toBe("POST");
+  });
+
   it("update PATCHes /me/cards/{id} with only the given fields, snake_cased", async () => {
     const { captured, http } = rig({ ...CARD, name: "Coffee" });
     const out = await new CardsResource(http).update("card_1", { name: "Coffee" });

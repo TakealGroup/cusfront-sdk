@@ -569,6 +569,45 @@ await client.cards.setPin(card.id, { pin: "4321" }); // four to six digits
 400 when the PIN is not four to six digits or the card is not active, 409
 `provider_refused` when the issuer did not take it, 501 for a virtual card.
 
+## Adding a card to Apple Pay or Google Pay
+
+Some issuers can put a card into the phone's wallet. The card says so:
+`card.mobile_wallets` lists the wallets it can go to (`apple_pay`,
+`google_pay`) and is empty when it can't, or while the card isn't active.
+Show the button only when the list isn't empty.
+
+When the person presses it, ask for a link and open it on the same phone.
+The issuer's page does the rest:
+
+```ts
+if (card.mobile_wallets?.length) {
+  // on the button press, not ahead of time
+  const link = await client.cards.walletLink(card.id);
+  window.location.href = link.url; // or window.open(link.url, "_blank")
+}
+```
+
+The link works until `link.expires_at`. Don't keep it: when it has expired,
+or the person comes back later, ask for a new one. Whoever has the link can
+add the card to their own wallet, so it never goes into logs, analytics,
+error reports or a URL of yours.
+
+On a desktop the phone is elsewhere. Whether to show the link there as a QR
+code for the phone to scan is your call: the API hands out the same link
+either way, and anyone who sees the code can use it, so show it only on the
+person's own screen and only until it expires.
+
+The answer only says the link was made. Issuers don't report when the card
+lands in the wallet, so the API has nothing to confirm it with. Don't show
+"Card added"; when the person comes back from the issuer's page, ask them to
+check their wallet. While the card is being added, the issuer may send a
+one-time code; it reaches the person as a notification, like a 3-D Secure
+code.
+
+409 `wallet_not_supported` means this card can't go to a wallet after all:
+hide the button. 409 `card_not_active` comes for a frozen or closed card, and
+429 `too_many_wallet_links` when links were asked for too often.
+
 ## Telegram Mini App
 
 Run inside a Telegram Mini App? Exchange the Telegram-signed `initData` for a
@@ -1799,6 +1838,7 @@ Codes worth a wording of their own on the card screens:
 | `provider_declined` (502) | The issuer refused the move. Nothing was moved. | The issuer would not do it; the wallet is untouched. |
 | `provider_refused` (409) | The issuer did not take the PIN. | Try another PIN or later. |
 | `card_locked` (409) | Support holds the card, or the issuer froze it. | Only support can change this card. |
+| `wallet_not_supported` (409) | The card can't be added to a phone wallet. | Hide the "Add to wallet" button. |
 | `holder_data_consent_required` (409) | The card goes out with the user's real details and they have not agreed to that. | Show the consent screen, then order again with `holder_data_transfer`. |
 | `not_supported` (501) | This issuer cannot do that (take money back off a card, reveal, PIN). | Hide the control. |
 | `insufficient_funds` (402) | The wallet holds less than that. | Top up the wallet first. |

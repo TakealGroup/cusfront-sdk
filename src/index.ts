@@ -119,6 +119,8 @@ export type {
   RevealCardInput,
   RevealedCard,
   RevealState,
+  MobileWallet,
+  WalletLink,
   BillingAddress,
   Cardholder,
   SetPinInput,

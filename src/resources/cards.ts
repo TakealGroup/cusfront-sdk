@@ -31,6 +31,7 @@ import { isApiError } from "../error.js";
  *   POST   /me/cards/{id}/terminate  → terminate (one-way)
  *   POST   /me/cards/{id}/reveal     → reveal (the numbers, or a provider page)
  *   POST   /me/cards/{id}/pin        → setPin (physical cards)
+ *   POST   /me/cards/{id}/wallet-link → walletLink (add to Apple Pay / Google Pay)
  *
  * The lifecycle actions are ownership-gated server-side: a caller can only
  * freeze / unfreeze / terminate a card that belongs to them (else 404).
@@ -38,6 +39,12 @@ import { isApiError } from "../error.js";
  * Today only PREPAID is wired end-to-end; CREDIT and GIFT return 400 from
  * the Takeal API until their issuer flows land.
  */
+
+/**
+ * A phone wallet a card can be added to. The list may grow: treat a value
+ * you don't know as "no button".
+ */
+export type MobileWallet = "apple_pay" | "google_pay";
 
 /** Card product. Only `prepaid` is fully implemented today. */
 export type CardType = "credit" | "prepaid" | "gift";
@@ -197,6 +204,12 @@ export interface CardProduct {
    */
   verification_needed: boolean;
   /**
+   * Phone wallets a card of this product can be added to. It comes from the
+   * card provider, unlike `features`. Empty when none; absent from platforms
+   * before 0.9.10.
+   */
+  mobile_wallets?: MobileWallet[];
+  /**
    * What a card on this product costs to use, on top of the payments
    * themselves. A fee the card can't cover is owed and paid from the next
    * top-up (see `client.debt`). Every line is `"0"` when the product
@@ -305,6 +318,14 @@ export interface Card {
    * `false`.
    */
   hidden?: boolean;
+  /**
+   * Phone wallets the card can be added to right now. Show an "Add to
+   * wallet" button when it isn't empty and call
+   * {@link CardsResource.walletLink} when it is pressed. Empty when the
+   * card's product offers none or the card isn't active; absent from
+   * platforms before 0.9.10.
+   */
+  mobile_wallets?: MobileWallet[];
   created_at: string;
   updated_at: string;
   /** Only on the result of `create`, when bonuses paid part of the price. */
@@ -931,6 +952,20 @@ export interface Cardholder {
 }
 
 /** The new PIN for a physical card. */
+/**
+ * A link that adds a card to a phone wallet. **Security**: whoever has the
+ * link can add the card to their own wallet. Don't log it, store it, send it
+ * to analytics or put it in a URL of your own.
+ */
+export interface WalletLink {
+  /** The card provider's page. Open it on the phone itself. */
+  url: string;
+  /** When the link stops working (ISO 8601), or `null` when the provider doesn't say. */
+  expires_at: string | null;
+  /** The wallets the link adds the card to. */
+  wallets: MobileWallet[];
+}
+
 export interface SetPinInput {
   /**
    * Four to six digits, as the user typed them. Sent once to the issuer and
@@ -1233,6 +1268,20 @@ export class CardsResource {
     return this.http.post<Claim>(`/me/cards/${encodeURIComponent(id)}/report-lost`, {
       body: { kind: input.kind, details: input.details },
     });
+  }
+
+  /**
+   * A fresh link that adds the card to Apple Pay or Google Pay. Ask for it
+   * when the person presses the button, not ahead of time: it expires (see
+   * `expires_at`), and an expired link is replaced by asking again. Only for
+   * a card whose `mobile_wallets` isn't empty. The answer says the link was
+   * made, not that the card is in the wallet: after the provider's page,
+   * ask the person to check their wallet. 404 / 403 not the user's card ·
+   * 409 `card_not_active` · 409 `wallet_not_supported` (hide the button) ·
+   * 409 `card_locked` · 429 `too_many_wallet_links`.
+   */
+  async walletLink(id: string): Promise<WalletLink> {
+    return this.http.post<WalletLink>(`/me/cards/${encodeURIComponent(id)}/wallet-link`);
   }
 
   /**
