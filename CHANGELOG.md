@@ -4,6 +4,37 @@ All notable changes to `@takeal/cusfront-sdk` are documented here. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.10] — 2026-12-16
+
+Works with every platform version in `SUPPORTED_MEISTER`; the additions below
+need platform 0.9.10.
+
+### Added
+
+- Identity verification. `client.verification.get()` gives the user's level,
+  the state of the latest check and what each level opens and needs;
+  `client.verification.start(level?)` returns the link to the provider's
+  page. A feature used without its level throws `VerificationRequiredError`
+  with the level in `requiredLevel` (`isVerificationRequired` tells it
+  apart). Card products and funding methods carry `required_level` and
+  `verification_needed`, so a cabinet can lead to the check instead of
+  hiding the item.
+- The consents a check needs: `client.consents.text(kind)` with the tenant's
+  documents and whether the consent still stands, `allowVerification()`,
+  `requestCode()` and `signBiometrics({ challengeId, code })`, and the
+  constants `VERIFICATION_CONSENT` and `BIOMETRIC_CONSENT`. The README shows
+  the order: consent, biometric consent with a code, then the check.
+- `client.cards.walletLink(id)` returns a link that adds the card to Apple
+  Pay or Google Pay, with its expiry. `mobile_wallets` on `Card` and
+  `CardProduct` says whether to show the button. The provider does not
+  confirm that the card reached the wallet, so do not show "card added".
+- `hidden` on `Card` and in `UpdateCardInput`: a user hides a card from the
+  main list without closing it. `client.cards.list()` still returns hidden
+  cards; show them in a section of their own.
+- `client.cards.get()` returns `CardDetail`, which adds `holder_name` and
+  `billing_address` without a call to the card provider and without
+  spending a reveal. They match what `client.cards.reveal()` shows.
+
 ## [0.9.8] — 2026-12-02
 
 ### Fixed
