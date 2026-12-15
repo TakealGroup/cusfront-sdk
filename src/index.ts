@@ -241,11 +241,20 @@ export type {
   ConsentDocument,
   ConsentOptions,
   ConsentState,
+  ConsentText,
+  ConsentTexts,
+  ConsentCode,
+  SignConsentInput,
   Consents,
   ConsentsResource,
   CookieChoiceInput,
 } from "./resources/consents.js";
-export { HOLDER_DATA_CONSENT, DISPUTE_DOCUMENTS_CONSENT } from "./resources/consents.js";
+export {
+  HOLDER_DATA_CONSENT,
+  DISPUTE_DOCUMENTS_CONSENT,
+  VERIFICATION_CONSENT,
+  BIOMETRIC_CONSENT,
+} from "./resources/consents.js";
 export type {
   Verification,
   VerificationAttempt,

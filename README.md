@@ -1088,8 +1088,9 @@ await client.consents.setCookies({ analytics: false });
 `terms` covers the offer, the tariffs and the privacy policy. A deployment
 can refuse a sign-up without `terms` and `personal_data`
 (400 `consents_required`). Only `marketing`, `cookies_analytics`,
-`holder_data_transfer` and `dispute_documents_transfer` can be withdrawn
-later; the required ones go with the account.
+`holder_data_transfer`, `dispute_documents_transfer`, `identity_verification`
+and `biometric_processing` can be withdrawn later; the required ones go with
+the account.
 
 #### What reaches the card issuer
 
@@ -1163,6 +1164,44 @@ try {
 
 When `available` is false, the site checks documents by hand: the user
 writes to support, and the level shows up in `get()` once given.
+
+#### Before an identity check
+
+An identity check needs the user's consent to it, and a check that looks at
+the face also needs a separate consent to the processing of biometric data,
+signed with a code from an e-mail. The texts are the ones the tenant
+published; show each before asking. Without a consent, starting the check
+fails with 409 `verification_consent_required` or
+`biometric_consent_required`, so the cabinet knows which screen to show.
+
+```ts
+import { BIOMETRIC_CONSENT, VERIFICATION_CONSENT } from "@takeal/cusfront-sdk";
+
+// 1. The consent to the check.
+const plain = await client.consents.text(VERIFICATION_CONSENT);
+if (!plain.stands) {
+  if (!(await showConsent(plain.documents))) return; // your consent screen
+  await client.consents.allowVerification();
+}
+
+// 2. The biometric consent, signed with a code.
+const bio = await client.consents.text(BIOMETRIC_CONSENT);
+if (!bio.stands) {
+  if (!(await showConsent(bio.documents))) return;
+  const { challenge_id, destination_hint } = await client.consents.requestCode();
+  const code = await askForCode(destination_hint); // "we sent a code to al***@example.com"
+  await client.consents.signBiometrics({ challengeId: challenge_id, code });
+}
+
+// 3. The check itself.
+const check = await client.verification.start();
+location.href = check.url!;
+```
+
+A consent counts for the text the user saw. When the tenant publishes a new
+version, `stands` turns back to `false` and the user is asked again. A
+level the tenant marked as having no face check needs only the first
+consent.
 
 ### From `client.blog`
 

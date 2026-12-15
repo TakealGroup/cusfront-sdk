@@ -32,7 +32,13 @@ import {
 import { DevicesResource, devicePlatformOf, type Device } from "./devices.js";
 import { AttributionResource, anonymousKey, currentTouch } from "./attribution.js";
 import { HistoryResource } from "./history.js";
-import { ConsentsResource, DISPUTE_DOCUMENTS_CONSENT, HOLDER_DATA_CONSENT } from "./consents.js";
+import {
+  BIOMETRIC_CONSENT,
+  ConsentsResource,
+  DISPUTE_DOCUMENTS_CONSENT,
+  HOLDER_DATA_CONSENT,
+  VERIFICATION_CONSENT,
+} from "./consents.js";
 import { ReceiptsResource } from "./receipts.js";
 import { SupportResource } from "./support.js";
 import { FundingOptionsResource, type FundingOption } from "./funding-options.js";
@@ -2727,6 +2733,32 @@ describe("ConsentsResource", () => {
     await consents.allowHolderData();
     expect(bodyOf(captured[2]!)).toEqual({ kind: "holder_data_transfer", given: true });
     expect(captured.every((c) => c.url === "https://api.test/v1/me/consents")).toBe(true);
+  });
+
+  it("the identity check consents: text, plain consent, code, signature", async () => {
+    const { captured, http } = rig({ consents: [] });
+    const consents = new ConsentsResource(http);
+    await consents.text(VERIFICATION_CONSENT);
+    expect(captured[0]!.url).toBe("https://api.test/v1/consents/identity_verification");
+    expect(captured[0]!.init.method ?? "GET").toBe("GET");
+    await consents.allowVerification("cabinet");
+    expect(bodyOf(captured[1]!)).toEqual({
+      kind: "identity_verification",
+      given: true,
+      channel: "cabinet",
+    });
+    await consents.requestCode();
+    expect(captured[2]!.url).toBe("https://api.test/v1/me/consents/code");
+    expect(captured[2]!.init.method).toBe("POST");
+    expect(bodyOf(captured[2]!)).toEqual({ kind: BIOMETRIC_CONSENT });
+    await consents.signBiometrics({ challengeId: "ch1", code: "042913" });
+    expect(captured[3]!.url).toBe("https://api.test/v1/me/consents");
+    expect(bodyOf(captured[3]!)).toEqual({
+      kind: "biometric_processing",
+      given: true,
+      challenge_id: "ch1",
+      code: "042913",
+    });
   });
 
   it("stands reads the current state of one kind", async () => {

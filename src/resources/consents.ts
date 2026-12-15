@@ -24,12 +24,29 @@ import { anonymousKey, forgetAnalyticsIds } from "./attribution.js";
  * - `dispute_documents_transfer`: the user's documents go to the card issuer
  *   when a payment is disputed. Nothing is sent without it; give it with
  *   {@link ConsentsResource.allowDisputeDocuments}, naming the disputed card.
+ *
+ * Two of them come before an identity check:
+ *
+ * - `identity_verification`: needed for any check. Give it with
+ *   {@link ConsentsResource.allowVerification}.
+ * - `biometric_processing`: needed for a check that looks at the face. It is
+ *   signed with a code from an e-mail: {@link ConsentsResource.requestCode},
+ *   then {@link ConsentsResource.signBiometrics}.
+ *
+ * Both count for the text the user saw; when the tenant publishes a new
+ * version, they are asked again. {@link ConsentsResource.text} gives the
+ * text and says whether the user still has to agree.
  */
 
 /** The user's real personal details go to the card issuer. */
 export const HOLDER_DATA_CONSENT = "holder_data_transfer";
 /** The user's documents go to the card issuer in a dispute. */
 export const DISPUTE_DOCUMENTS_CONSENT = "dispute_documents_transfer";
+/** The user agrees to an identity check. */
+export const VERIFICATION_CONSENT = "identity_verification";
+/** The user agrees to the processing of biometric data in a check that looks
+ *  at the face. Signed with a code. */
+export const BIOMETRIC_CONSENT = "biometric_processing";
 
 /** `terms` covers the offer, the tariffs and the privacy policy together. */
 export type ConsentKind =
@@ -39,6 +56,8 @@ export type ConsentKind =
   | "cookies_analytics"
   | typeof HOLDER_DATA_CONSENT
   | typeof DISPUTE_DOCUMENTS_CONSENT
+  | typeof VERIFICATION_CONSENT
+  | typeof BIOMETRIC_CONSENT
   // Kinds added later still type-check.
   | (string & {});
 
@@ -84,6 +103,47 @@ export interface ConsentOptions {
   cardId?: string;
 }
 
+/** A document a consent refers to, with its text in force now. */
+export interface ConsentText {
+  slug: string;
+  version: number;
+  title: string;
+  /** The text in Markdown. `client.documents.get(slug)` gives it as blocks. */
+  body_markdown: string;
+}
+
+export interface ConsentTexts {
+  kind: ConsentKind;
+  /** Given with a code: {@link ConsentsResource.requestCode} first. */
+  signed: boolean;
+  /** Empty when the tenant has published no text for it. */
+  documents: ConsentText[];
+  /**
+   * Signed in only: whether the user has given it and it still counts.
+   * For `identity_verification` and `biometric_processing` a new version of
+   * the text turns this back to `false`. `null` when not signed in.
+   */
+  stands: boolean | null;
+}
+
+/** A code sent for signing a consent. */
+export interface ConsentCode {
+  /** Send it back with the code to {@link ConsentsResource.signBiometrics}. */
+  challenge_id: string;
+  /** Where the code went, partly hidden: `al***@example.com`. */
+  destination_hint: string;
+  expires_at: string;
+}
+
+export interface SignConsentInput {
+  /** From {@link ConsentsResource.requestCode}. */
+  challengeId: string;
+  /** The six digits from the e-mail. */
+  code: string;
+  /** Where it was given. Read from the client header when omitted. */
+  channel?: ConsentChannel;
+}
+
 export interface CookieChoiceInput {
   /** `true`: analytics cookies allowed; `false`: declined. */
   analytics: boolean;
@@ -102,7 +162,20 @@ export class ConsentsResource {
     return this.http.get<Consents>("/me/consents");
   }
 
-  /** Whether `kind` stands now: given and not withdrawn since. */
+  /**
+   * The text of a consent, for the consent screen: the documents it refers
+   * to, each in the version in force now. Works signed in or not; signed in,
+   * `stands` says whether the user still has to agree.
+   *
+   * Errors: 400 `unknown_consent`.
+   */
+  async text(kind: ConsentKind): Promise<ConsentTexts> {
+    return this.http.get<ConsentTexts>(`/consents/${encodeURIComponent(kind)}`);
+  }
+
+  /** Whether `kind` stands now: given and not withdrawn since. For
+   *  `identity_verification` and `biometric_processing` read
+   *  `(await text(kind)).stands` instead: it also knows about a new text. */
   async stands(kind: ConsentKind): Promise<boolean> {
     const { consents } = await this.get();
     return consents.some((c) => c.kind === kind && c.given);
@@ -155,6 +228,47 @@ export class ConsentsResource {
    */
   async allowDisputeDocuments(options?: ConsentOptions): Promise<Consents> {
     return this.set(DISPUTE_DOCUMENTS_CONSENT, true, options);
+  }
+
+  /**
+   * The user agreed on the consent screen to an identity check
+   * (`identity_verification`). Every check needs it.
+   */
+  async allowVerification(channel?: ConsentChannel): Promise<Consents> {
+    return this.set(VERIFICATION_CONSENT, true, channel);
+  }
+
+  /**
+   * Send a code for signing a consent to the account's e-mail address. Only
+   * `biometric_processing` is signed this way. The code works for 5 minutes,
+   * five codes an hour.
+   *
+   * Errors: 409 `email_required` (no address on the account yet),
+   * 409 `email_not_proven` (the user has to sign in once with a code sent to
+   * it), 429 `too_many_requests`, 503 `delivery_failed`.
+   */
+  async requestCode(kind: ConsentKind = BIOMETRIC_CONSENT): Promise<ConsentCode> {
+    return this.http.post<ConsentCode>("/me/consents/code", { body: { kind } });
+  }
+
+  /**
+   * Sign the consent to the processing of biometric data
+   * (`biometric_processing`) with the code from {@link requestCode}. A check
+   * that looks at the face starts only after it.
+   *
+   * Errors: 401 `invalid_code` (wrong, expired or used; nothing is
+   * recorded).
+   */
+  async signBiometrics(input: SignConsentInput): Promise<Consents> {
+    const body: {
+      kind: ConsentKind;
+      given: true;
+      challenge_id: string;
+      code: string;
+      channel?: ConsentChannel;
+    } = { kind: BIOMETRIC_CONSENT, given: true, challenge_id: input.challengeId, code: input.code };
+    if (input.channel !== undefined) body.channel = input.channel;
+    return this.http.post<Consents>("/me/consents", { body });
   }
 
   /**
