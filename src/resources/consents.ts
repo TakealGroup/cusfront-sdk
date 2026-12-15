@@ -201,9 +201,9 @@ export class ConsentsResource {
    * channel and the card.
    *
    * Errors: 400 `consent_required` for `terms` or `personal_data`,
-   * 409 `consent_text_missing`, `face_check_in_progress` and
-   * `verification_in_progress` for the identity-check consents (see
-   * {@link allowVerification} and {@link signBiometrics}),
+   * 409 `consent_text_missing` and `face_check_in_progress` for the
+   * identity-check consents (see {@link allowVerification} and
+   * {@link signBiometrics}),
    * 400 `unknown_consent`, 400 `card_not_allowed` (a card named with a kind
    * that takes none), 404 `not_found` (not one of the user's cards).
    */
@@ -245,8 +245,9 @@ export class ConsentsResource {
    * (`identity_verification`). Every check needs it.
    *
    * Errors: 409 `consent_text_missing` (the tenant hasn't published the
-   * text). Withdrawing it with `set(VERIFICATION_CONSENT, false)` fails with
-   * 409 `verification_in_progress` while a check hasn't finished.
+   * text). It can be withdrawn at any time with
+   * `set(VERIFICATION_CONSENT, false)`; a check that has already started
+   * carries on.
    */
   async allowVerification(channel?: ConsentChannel): Promise<Consents> {
     return this.set(VERIFICATION_CONSENT, true, channel);

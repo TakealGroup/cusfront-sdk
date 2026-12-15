@@ -1208,11 +1208,10 @@ text, `published` is `false`, giving the consent fails with 409
 `consent_text_missing`, and starting a check fails with 409
 `verification_unavailable`. Hide the check in that case.
 
-The consents can't be withdrawn in the middle of a check. Withdrawing
-`biometric_processing` while a check that looks at the face is still open
-fails with 409 `face_check_in_progress`; withdrawing `identity_verification`
-while any check is open fails with 409 `verification_in_progress`. Once the
-check is decided, expired or abandoned, the withdrawal goes through.
+`biometric_processing` can't be withdrawn in the middle of a check that
+looks at the face: that fails with 409 `face_check_in_progress` until the
+check is decided, expired or abandoned. `identity_verification` can be
+withdrawn at any time, and a check that has already started carries on.
 
 ### From `client.blog`
 
