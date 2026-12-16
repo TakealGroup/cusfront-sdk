@@ -210,6 +210,13 @@ export interface CardProduct {
    */
   mobile_wallets?: MobileWallet[];
   /**
+   * `true` when the money on a card of this product comes back only when
+   * the card is closed: while it is open nothing can be moved off it to
+   * another card. It comes from the card provider. Absent from platforms
+   * before 0.9.12: treat it as `false`.
+   */
+  balance_on_close_only?: boolean;
+  /**
    * What a card on this product costs to use, on top of the payments
    * themselves. A fee the card can't cover is owed and paid from the next
    * top-up (see `client.debt`). Every line is `"0"` when the product
@@ -326,6 +333,16 @@ export interface Card {
    * platforms before 0.9.10.
    */
   mobile_wallets?: MobileWallet[];
+  /**
+   * `true` when the money on this card comes back only when the card is
+   * closed. Leave such a card out of the sources of a top-up or a transfer:
+   * {@link CardsResource.transfer} from it fails with 409
+   * `balance_on_close_only`. To get the money back, the person closes the
+   * card with a refund (`client.closeRequests.request(id)`). The card itself
+   * can still be topped up. Absent from platforms before 0.9.12: treat it as
+   * `false`.
+   */
+  balance_on_close_only?: boolean;
   created_at: string;
   updated_at: string;
   /** Only on the result of `create`, when bonuses paid part of the price. */
@@ -1191,6 +1208,8 @@ export class CardsResource {
    * different currencies or different kinds · 402 the card holds less than
    * that · 404 one of the cards isn't theirs · 409 a card is frozen, closed
    * or still being issued, or the key was reused with a different body ·
+   * 409 `balance_on_close_only` the source card gives its money back only
+   * when it is closed (see `card.balance_on_close_only`) ·
    * 501/502/503 the provider cannot or will not move it.
    */
   async transfer(fromCardId: string, input: TransferInput): Promise<TransferResult> {
