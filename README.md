@@ -768,6 +768,18 @@ Each entry reads the same way: `title`, `amount` (always positive) with
   conversion, `counter_amount` holds the other side and `fx_rate` the rate:
   a purchase in euros billed in dollars, or a top-up paid in roubles that
   arrived in dollars.
+- On a card payment or refund, `card_amount` is what left the card or came
+  onto it, in the card's currency, and `fee` is the part of it that is the
+  card provider's fee, when the provider names one. Show all three, so the
+  holder sees where the money went. A 0 USD card check (adding the card to
+  Apple Pay or Google Pay) that cost 0.25 USD reads "Charged 0.25 USD,
+  including a 0.25 USD fee. Transaction amount 0 USD"; a 3 SGD purchase reads
+  "Charged 2.62 USD, including a 0.25 USD fee. Transaction amount 3 SGD".
+  Without a `fee`, show `card_amount` alone and don't work a fee out of the
+  difference: across currencies that difference is the exchange rate.
+  `card_amount` is null when nothing left the card: a declined or reversed
+  payment, a free check. A fee the provider took for a declined payment is
+  an entry of its own, a settled `card_purchase` whose `fee` is all of it.
 - A declined payment has `status: "declined"` and a `decline_reason` with a
   stable `code` and a `text` to show as is.
 - A transfer between cards is one entry with `card` and `to_card`.

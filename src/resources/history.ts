@@ -80,7 +80,20 @@ export interface HistoryItem {
   counter_amount: HistoryAmount | null;
   /** Rate between `amount` and `counter_amount`, decimal string. */
   fx_rate: string | null;
-  /** A fee charged with the operation, in the wallet's currency. */
+  /**
+   * On a card payment or refund: what left the card or came onto it, in the
+   * card's currency, fee included. Null on a declined or reversed payment,
+   * which moved nothing, on a free check, and when the card's provider does
+   * not report it for a payment in another currency. `amount` stays the
+   * merchant's own amount and currency.
+   */
+  card_amount: HistoryAmount | null;
+  /**
+   * A fee charged with the operation. Card issuance and wallet top-ups: in
+   * the wallet's currency. A card payment: the card provider's fee, already
+   * inside `card_amount` and in its currency, only when the provider names
+   * one.
+   */
   fee: HistoryAmount | null;
   /** The card; the source card of a transfer. */
   card: HistoryCard | null;
