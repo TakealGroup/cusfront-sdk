@@ -831,7 +831,10 @@ per cash withdrawal. Show it on the product card. A fee comes off the card
 and is a line of its own in the history (`kind: "card_fee"`).
 
 What the card can't cover is owed by the user, and the next top-up of any of
-their cards or of the wallet pays it first. Always show that amount before
+their cards or of the wallet pays it first. The same goes for the card
+provider's own fee (a charge for a declined payment, say) when it is more
+than the card holds: the card gives what it has, and the rest is a debt line
+with `fee_kind: "provider"`. Always show that amount before
 the user pays:
 
 ```ts

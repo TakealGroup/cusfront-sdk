@@ -28,15 +28,18 @@ export interface DebtAmount {
   currency: string;
 }
 
-/** What a fee was charged for. */
-export type CardFeeKind = "operation" | "decline" | "cash_withdrawal" | (string & {});
+/**
+ * What a fee was charged for. `provider` is the card provider's own fee that
+ * was more than the card held: the card gave what it had and the rest is owed.
+ */
+export type CardFeeKind = "operation" | "decline" | "cash_withdrawal" | "provider" | (string & {});
 
 /** One amount owed. */
 export interface DebtLine {
   id: string;
   /** What it is owed for: `card_fee`. */
   basis: string;
-  /** The fee behind it: `operation`, `decline` or `cash_withdrawal`. */
+  /** The fee behind it: `operation`, `decline`, `cash_withdrawal` or `provider`. */
   fee_kind: CardFeeKind | null;
   /** The amount owed when it arose, decimal string. */
   amount: string;
