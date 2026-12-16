@@ -23,8 +23,8 @@ export class ApiError extends Error {
      *  validation details for `code = "validation"`. */
     public readonly body?: unknown,
     /** Seconds the server asked to wait before trying again (its
-     *  `Retry-After` header), when it sent one. The SDK never retries by
-     *  itself. */
+     *  `Retry-After` header, or `retry_after` in the body when the header
+     *  can't be read), when it sent one. The SDK never retries by itself. */
     public readonly retryAfterSeconds?: number,
   ) {
     super(message);
@@ -75,6 +75,18 @@ export function isVerificationRequired(e: unknown): e is VerificationRequiredErr
     e !== null &&
     (e as { isVerificationRequired?: boolean }).isVerificationRequired === true
   );
+}
+
+/**
+ * 403 `address_blocked`: access from the user's network is closed for a while
+ * because of suspicious activity from it. Any request can get it, sign-in and
+ * sign-up most often; someone already signed in rarely does. `retryAfterSeconds`
+ * says when it opens again; without it the block has no set end. Nothing was
+ * done. Tell the user to try again later, in that many minutes or hours when
+ * known.
+ */
+export function isAddressBlocked(e: unknown): e is ApiError & { code: "address_blocked" } {
+  return isApiError(e) && e.status === 403 && e.code === "address_blocked";
 }
 
 export function isNetworkError(e: unknown): e is NetworkError {

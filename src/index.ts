@@ -59,6 +59,7 @@ export {
   ApiError,
   NetworkError,
   VerificationRequiredError,
+  isAddressBlocked,
   isApiError,
   isNetworkError,
   isVerificationRequired,

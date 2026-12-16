@@ -1892,6 +1892,7 @@ Codes worth a wording of their own on the card screens:
 | `not_supported` (501) | This issuer cannot do that (take money back off a card, reveal, PIN). | Hide the control. |
 | `insufficient_funds` (402) | The wallet holds less than that. | Top up the wallet first. |
 | `verification_required` (403) | The feature needs an identity verification level the user doesn't hold. Thrown as `VerificationRequiredError`. | Lead them to the check for `e.requiredLevel`. |
+| `address_blocked` (403) | Access from the user's network is closed for a while because of suspicious activity from it. Any request can get it, sign-in and sign-up most often. `isAddressBlocked(e)` tells it apart; `e.retryAfterSeconds` says when it opens again, and is missing when the block has no set end. | Try again later, in that many minutes or hours when you know it. |
 
 ## Development
 

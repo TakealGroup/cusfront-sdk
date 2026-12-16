@@ -195,7 +195,12 @@ async function parseResponse<T>(resp: Response): Promise<T> {
   }
 
   if (!resp.ok) {
-    const errBody = (body ?? {}) as { code?: string; message?: string; required_level?: string };
+    const errBody = (body ?? {}) as {
+      code?: string;
+      message?: string;
+      required_level?: string;
+      retry_after?: unknown;
+    };
     if (errBody.code === "verification_required" && typeof errBody.required_level === "string") {
       throw new VerificationRequiredError(
         errBody.required_level,
@@ -208,7 +213,10 @@ async function parseResponse<T>(resp: Response): Promise<T> {
       errBody.code ?? `http_${resp.status}`,
       errBody.message ?? resp.statusText ?? "request failed",
       body,
-      retryAfter(resp.headers?.get("Retry-After")),
+      retryAfter(resp.headers?.get("Retry-After")) ??
+        (typeof errBody.retry_after === "number" && errBody.retry_after >= 0
+          ? errBody.retry_after
+          : undefined),
     );
   }
   return body as T;

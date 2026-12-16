@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { HttpClient, retryAfter } from "./http.js";
 import { inMemoryStore } from "./token-store.js";
-import { ApiError, NetworkError } from "./error.js";
+import { ApiError, NetworkError, isAddressBlocked } from "./error.js";
 import { createClient, SDK_VERSION } from "./index.js";
 
 /**
@@ -190,6 +190,48 @@ describe("error guards", () => {
   it("NetworkError carries isNetworkError=true", () => {
     const e = new NetworkError("offline");
     expect(e.isNetworkError).toBe(true);
+  });
+});
+
+describe("address_blocked", () => {
+  const blocked = (body: unknown, headers: Record<string, string> = {}) =>
+    new HttpClient(
+      "https://example.test",
+      inMemoryStore(),
+      async () =>
+        new Response(JSON.stringify(body), {
+          status: 403,
+          headers: { "Content-Type": "application/json", ...headers },
+        }),
+    );
+
+  it("carries the wait from Retry-After, or from the body without the header", async () => {
+    const a = await blocked(
+      { code: "address_blocked", message: "Blocked.", retry_after: 600 },
+      { "Retry-After": "600" },
+    )
+      .get("/me")
+      .catch((x: unknown) => x);
+    expect(isAddressBlocked(a)).toBe(true);
+    expect((a as ApiError).retryAfterSeconds).toBe(600);
+
+    const b = await blocked({ code: "address_blocked", message: "Blocked.", retry_after: 90 })
+      .get("/me")
+      .catch((x: unknown) => x);
+    expect((b as ApiError).retryAfterSeconds).toBe(90);
+  });
+
+  it("has no wait when the block has no end, and other refusals are not it", async () => {
+    const a = await blocked({ code: "address_blocked", message: "Blocked.", retry_after: null })
+      .get("/me")
+      .catch((x: unknown) => x);
+    expect(isAddressBlocked(a)).toBe(true);
+    expect((a as ApiError).retryAfterSeconds).toBeUndefined();
+
+    const b = await blocked({ code: "permission_required", message: "no" })
+      .get("/me")
+      .catch((x: unknown) => x);
+    expect(isAddressBlocked(b)).toBe(false);
   });
 });
 
