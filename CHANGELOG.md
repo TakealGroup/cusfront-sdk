@@ -4,6 +4,36 @@ All notable changes to `@takeal/cusfront-sdk` are documented here. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.11] — 2026-12-17
+
+Works with every platform version in `SUPPORTED_MEISTER`; the additions below
+need platform 0.9.11.
+
+### Added
+
+- Device signals. The client collects signals of the device once per page
+  and sends them as `X-Takeal-Device` with every request that changes
+  something, so the platform can tell accounts made on one device. It does
+  not depend on `initAnalytics` or on the analytics consent, and it never
+  reads card details, passwords or one-time codes. `collectDevice()` and
+  `deviceHash()` are exported; the hash is the one the platform computes, so
+  a storefront can tag its own error reports with it. A storefront that
+  calls the platform through its own server must pass `X-Takeal-Device`,
+  `Accept-Language` and the `Sec-CH-UA*` headers through.
+- `isAddressBlocked(e)` tells the refusal the platform gives an address it
+  has closed for a while (403 `address_blocked`). Show the user that access
+  from their network is paused and when to try again.
+- `balance_on_close_only` on `Card` and `CardProduct`: the card's balance
+  comes back only when the card is closed. Leave such a card out of the
+  sources of a transfer; `client.cards.transfer()` from it is refused with
+  409 `balance_on_close_only` before any money moves.
+- `card_amount` on `HistoryItem`: what left the card in the card's currency,
+  with and without a conversion. On a card operation `fee` is now the
+  provider's fee inside `card_amount`, when the provider names one. `amount`
+  and `counter_amount` keep their meaning.
+- `CardFeeKind` gains `provider`: a card provider's fee the card could not
+  cover, owed by the user like the platform's own card fees.
+
 ## [0.9.10] — 2026-12-16
 
 Works with every platform version in `SUPPORTED_MEISTER`; the additions below
