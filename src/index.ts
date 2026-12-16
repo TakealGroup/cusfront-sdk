@@ -12,6 +12,7 @@
  */
 
 import { HttpClient, type FetchLike } from "./http.js";
+import { DEVICE_HEADER, collectDevice, deviceHeaderValue } from "./device.js";
 import { AuthResource } from "./resources/auth.js";
 import { DepositsResource } from "./resources/deposits.js";
 import { CardsResource } from "./resources/cards.js";
@@ -66,6 +67,15 @@ export {
 } from "./error.js";
 export { defaultBrowserStore, inMemoryStore, type TokenStore } from "./token-store.js";
 export { SDK_VERSION } from "./version.js";
+export {
+  DEVICE_HEADER,
+  collectDevice,
+  deviceHash,
+  deviceHashText,
+  encodeDeviceHeader,
+  normalizeSignals,
+  type DeviceSignals,
+} from "./device.js";
 export { SUPPORTED_MEISTER, satisfies } from "./compat.js";
 export type { ReadyInfo, ReadyBody } from "./compat.js";
 export {
@@ -485,9 +495,19 @@ export function createClient(opts: CreateClientOptions): CusfrontClient {
   const remembered = opts.rememberStore ?? pickDefaultStore("takeal_remember");
   const fetchImpl = opts.fetch ?? defaultFetch();
   const client = resolveClientDescriptor(opts.client);
-  const http = new HttpClient(opts.baseUrl, tokens, fetchImpl, {
-    [CLIENT_HEADER]: clientHeaderValue(client),
-  });
+  // The device fingerprint goes with every writing request (sign-up,
+  // sign-in, confirmed actions). It is started now so it is ready by then.
+  void collectDevice();
+  const http = new HttpClient(
+    opts.baseUrl,
+    tokens,
+    fetchImpl,
+    { [CLIENT_HEADER]: clientHeaderValue(client) },
+    async (): Promise<Record<string, string>> => {
+      const value = await deviceHeaderValue();
+      return value ? { [DEVICE_HEADER]: value } : {};
+    },
+  );
 
   return {
     brand: opts.brand,

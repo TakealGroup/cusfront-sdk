@@ -1628,6 +1628,45 @@ query), `web` otherwise and on any non-browser runtime. Native wrappers
 (Capacitor, React Native) can't be told apart from a browser, so pass `ios`
 or `android` yourself. `version` defaults to the SDK version (`SDK_VERSION`).
 
+## Device fingerprint (`X-Takeal-Device`)
+
+Every request that isn't a GET (sign-up, sign-in, the actions a user
+confirms) carries `X-Takeal-Device`: what the browser says about its device.
+The platform keeps it with the sign-in or the action and links accounts made
+on the same device, so the operator can find them. You don't need to call
+anything: `createClient` starts collecting when it is created, and a request
+that comes before the signals are ready goes without them.
+
+What is collected: the WebGL vendor and renderer with a hash of its limits,
+hashes of a canvas drawing and of an audio signal, the screen and pixel
+density, the time zone, languages, platform, the number of cores and the
+memory, touch, the fonts found from a fixed list, the Client Hints the
+browser gives to scripts, and the browser's persistent key (the same one
+`anonymousKey()` returns). Card details, passwords and one-time codes are
+never part of it.
+
+It serves the security of the accounts, so it doesn't depend on
+`initAnalytics` or on the analytics consent: it is sent whatever the
+visitor chose in the cookie banner. The operator can switch collecting off
+on the platform; the SDK keeps sending and the platform keeps nothing.
+
+`deviceHash()` gives the device hash the platform keeps for this browser.
+Tag your own error reports with it to find them by device:
+
+```ts
+import { deviceHash } from "@takeal/cusfront-sdk";
+
+const hash = await deviceHash(); // undefined outside a browser or without HTTPS
+if (hash) Sentry.setTag("device_hash", hash);
+```
+
+The platform's own Sentry events use the same tag name. `collectDevice()`
+returns the signals themselves.
+
+If your storefront calls the API through its own server, that server must
+pass `X-Takeal-Device` on, together with `User-Agent`, `Accept-Language` and
+the `Sec-CH-UA*` headers.
+
 ## Platform version (`client.ready()`)
 
 Each SDK release works with a range of platform versions, published as

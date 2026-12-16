@@ -14,7 +14,8 @@ import type { TokenStore } from "./token-store.js";
  *  - Parse JSON responses + map non-2xx to `ApiError`.
  *  - Forward `Idempotency-Key` when the caller passes one.
  *  - Send the constructor's `defaultHeaders` (the `X-Takeal-Client`
- *    descriptor) on every request.
+ *    descriptor) on every request, and `writeHeaders` (the device
+ *    fingerprint, `X-Takeal-Device`) on every request that is not a GET.
  *  - Surface network failures (DNS, abort, broken pipe) as
  *    `NetworkError`.
  *
@@ -68,6 +69,8 @@ export class HttpClient {
     /** Headers sent on every request, below the per-call `headers`
      *  (a caller can still override one). */
     private readonly defaultHeaders: Record<string, string> = {},
+    /** Headers for writing requests only, worked out per request. */
+    private readonly writeHeaders?: () => Promise<Record<string, string>>,
   ) {
     if (!baseUrl) throw new Error("HttpClient: baseUrl is required");
   }
@@ -137,6 +140,9 @@ export class HttpClient {
     };
     if (opts.body !== undefined) headers["Content-Type"] = "application/json";
     if (opts.idempotencyKey) headers["Idempotency-Key"] = opts.idempotencyKey;
+    if (this.writeHeaders && method !== "GET") {
+      Object.assign(headers, await this.writeHeaders().catch(() => ({})));
+    }
     if (!opts.skipAuth) {
       const token = await Promise.resolve(this.tokens.get());
       if (token) headers["Authorization"] = `Bearer ${token}`;
