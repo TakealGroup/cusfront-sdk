@@ -18,6 +18,10 @@ need platform 0.9.12.
 - Every form that sends a code can answer 429 `resend_too_soon`, as the
   sign-in code does. The wait grows with each code asked for, and the message
   says when to try again.
+- History has the kind `card_maintenance`: what the card's issuer took for
+  keeping the card, once a month as a rule. It has no `merchant` and is not a
+  purchase, so leave it out of spending totals. A debt with
+  `fee_kind: "provider"` can now have `transaction_id: null`.
 
 ### Changed
 
