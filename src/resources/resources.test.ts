@@ -64,7 +64,11 @@ import { SupportResource } from "./support.js";
 import { FundingOptionsResource, type FundingOption } from "./funding-options.js";
 import { CodesResource, type CodeCheck } from "./codes.js";
 import { ReferralResource, type Referral } from "./referral.js";
-import { SubscriptionResource, type UserSubscription } from "./subscription.js";
+import {
+  SubscriptionResource,
+  type SubscriptionAutopay,
+  type UserSubscription,
+} from "./subscription.js";
 import { isApiError, type ApiError } from "../error.js";
 
 /**
@@ -2736,6 +2740,74 @@ describe("codes, referral, subscription", () => {
     expect(await new SubscriptionResource(http).cancel()).toEqual(out);
     expect(captured[0]!.url).toBe("https://api.test/v1/me/subscription/cancel");
     expect(captured[0]!.init.method).toBe("POST");
+  });
+
+  const AUTOPAY: SubscriptionAutopay = {
+    status: "off",
+    reason: null,
+    payment_method: null,
+    agreed_fee: null,
+    agreed_currency: null,
+    agreed_at: null,
+    options: [{ method: "sbp", smallest_charge: "100", currency: "RUB" }],
+    link: {
+      payment_method_id: "pm_2",
+      method: "sbp",
+      status: "pending",
+      confirmation_url: "https://qr.example.test/AS1",
+      redirect_url: null,
+      failure_kind: null,
+      created_at: "2026-12-23T10:00:00Z",
+    },
+    last_charge: null,
+    next_try_at: null,
+    monthly_fee: "9.99",
+    currency: "USD",
+    period_days: 30,
+  };
+
+  it("subscription.autopay GETs /me/subscription/autopay", async () => {
+    const { captured, http } = rig(AUTOPAY);
+    expect(await new SubscriptionResource(http).autopay()).toEqual(AUTOPAY);
+    expect(captured[0]!.url).toBe("https://api.test/v1/me/subscription/autopay");
+    expect(captured[0]!.init.method).toBe("GET");
+  });
+
+  it("subscription.setAutopay PUTs a new method or one linked before", async () => {
+    const { captured, http } = rig(AUTOPAY);
+    const r = new SubscriptionResource(http);
+    const fresh = {
+      method: "sbp",
+      monthly_fee: "9.99",
+      currency: "USD",
+      metadata: { return_url: "https://example.test/subscription" },
+    } as const;
+    expect(await r.setAutopay(fresh)).toEqual(AUTOPAY);
+    const before = { payment_method_id: "pm_1", monthly_fee: "9.99", currency: "USD" };
+    await r.setAutopay(before);
+    expect(captured[0]!.url).toBe("https://api.test/v1/me/subscription/autopay");
+    expect(captured[0]!.init.method).toBe("PUT");
+    expect(bodyOf(captured[0]!)).toEqual(fresh);
+    expect(bodyOf(captured[1]!)).toEqual(before);
+  });
+
+  it("subscription.setAutopay keeps the code of a refusal", async () => {
+    const { http } = rig({ code: "price_changed", message: "The price has changed." }, 409);
+    await expect(
+      new SubscriptionResource(http).setAutopay({
+        method: "sbp",
+        monthly_fee: "9.99",
+        currency: "USD",
+      }),
+    ).rejects.toMatchObject({ status: 409, code: "price_changed" });
+  });
+
+  it("subscription.stopAutopay DELETEs and returns where it stands", async () => {
+    const off = { ...AUTOPAY, reason: "user", link: null };
+    const { captured, http } = rig(off);
+    expect(await new SubscriptionResource(http).stopAutopay()).toEqual(off);
+    expect(captured[0]!.url).toBe("https://api.test/v1/me/subscription/autopay");
+    expect(captured[0]!.init.method).toBe("DELETE");
   });
 
   it("cards.create sends promoCode as promo_code; deposits pass promo_code through", async () => {

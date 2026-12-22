@@ -65,8 +65,20 @@ need platform 0.10.0.
   the deposit has the same field. No page opens. After a lost connection repeat
   the request with the same key. The README has the flow and lists the errors.
 - Consents `payment_method_linking` and `recurring_charges`, exported as
-  `PAYMENT_METHOD_CONSENT` and `RECURRING_CHARGES_CONSENT`. Withdrawing one
-  unlinks the payment methods linked under it.
+  `PAYMENT_METHOD_CONSENT` and `RECURRING_CHARGES_CONSENT`. Withdrawing the
+  first unlinks the payment methods linked under it. Withdrawing the second
+  stops the charges by the subscription and leaves the method linked.
+- The subscription can be paid from a linked bank account or card: what the
+  balance lacks on the renewal day is charged from it.
+  `client.subscription.autopay()` says whether it is on, what can be linked
+  with the smallest charge, the link that waits for the user, the last charge
+  and when a refused one is tried again. `setAutopay()` links a method or goes
+  on with one linked before, and `stopAutopay()` ends the charges and keeps the
+  link. It is off until the site switches it on. The README has the consent
+  screen, the polling and every refusal.
+- `paymentMethods.list()` also has the methods linked for the subscription:
+  `kind: "recurring"`, always with `can_charge: false` and the reason
+  `subscription_only`. Leave them out of the top-up form.
 
 ### Changed
 

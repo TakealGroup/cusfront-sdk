@@ -3,19 +3,21 @@ import type { DepositMethod } from "./deposits.js";
 
 /**
  * Linked payment methods — `client.paymentMethods.*`: the bank accounts and
- * cards the user linked to top up from without going to the bank. Needs
- * platform 0.10.0.
+ * cards the user linked to top up from without going to the bank, and those
+ * linked for the subscription. Needs platform 0.10.0.
  *
  *   GET    /me/payment-methods      → list
  *   DELETE /me/payment-methods/{id} → unlink
  *
- * One is linked with a top-up (`save_payment_method` of `deposits.initiate`)
- * and charged by another (`payment_method_id`).
+ * A `one_click` one is linked with a top-up (`save_payment_method` of
+ * `deposits.initiate`) and charged by another (`payment_method_id`). A
+ * `recurring` one is linked with `subscription.setAutopay()`.
  */
 
 /**
  * `one_click`: for payments the user makes themself. `recurring`: for charges
- * by a subscription; a top-up can't be charged from it.
+ * by a subscription; a top-up can't be charged from it, so it always has
+ * `can_charge: false` and the reason `subscription_only`.
  */
 export type PaymentMethodKind = "one_click" | "recurring" | (string & {});
 
@@ -42,6 +44,8 @@ export type PaymentMethodUnavailableReason =
   | "payment_method_unavailable"
   /** One-click top-ups are switched off. */
   | "charges_off"
+  /** Linked for the subscription; how it stands is in `subscription.autopay()`. */
+  | "subscription_only"
   | (string & {});
 
 /** A bank account or a card the user linked. */
@@ -71,7 +75,7 @@ export interface PaymentMethod {
   expires_at: string | null;
   /** The link ends within two weeks: offer to link the method again. */
   expires_soon: boolean;
-  /** The top-up it was linked with. */
+  /** The top-up it was linked with; `null` for a `recurring` one. */
   deposit_id: string | null;
   linked_at: string | null;
   created_at: string;
@@ -107,7 +111,8 @@ export class PaymentMethodsResource {
   /**
    * Unlink a payment method. Nothing can be charged from it from this moment;
    * a top-up already charged goes on as usual. Repeating the call is safe.
-   * Unlinking the last one also withdraws the consent to linking.
+   * One linked for the subscription no longer pays for it. Unlinking the last
+   * one of a kind also withdraws the consent it was linked under.
    *
    * Errors: 404 `payment_method_not_found`.
    */

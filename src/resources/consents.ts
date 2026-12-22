@@ -37,12 +37,14 @@ import { anonymousKey, forgetAnalyticsIds } from "./attribution.js";
  * version, they are asked again. {@link ConsentsResource.text} gives the
  * text and says whether the user still has to agree.
  *
- * Two of them stand under linked payment methods, and withdrawing one unlinks
- * at once every method linked under it:
+ * Two of them stand under linked payment methods. Withdrawing one stops the
+ * charges under it at once and leaves the other alone:
  *
  * - `payment_method_linking`: top-ups from a linked method without going to
  *   the bank. It is given by `save_payment_method` of `deposits.initiate`.
- * - `recurring_charges`: charges by a subscription.
+ *   Withdrawing it unlinks those methods.
+ * - `recurring_charges`: charges by a subscription. It is given by
+ *   `subscription.setAutopay()`. Withdrawing it leaves the method linked.
  */
 
 /** The user's real personal details go to the card issuer. */
@@ -210,9 +212,11 @@ export class ConsentsResource {
    * off in every channel at once; giving it turns on advertising by e-mail.
    * Withdrawing `holder_data_transfer` leaves the user's cards alone and
    * stops new cards whose product has `holder_data_required`. Withdrawing
-   * `payment_method_linking` or `recurring_charges` unlinks the payment
-   * methods linked under it; giving it again doesn't link them back. A call that
-   * changes nothing records nothing, unless it names a card.
+   * `payment_method_linking` unlinks the payment methods linked under it;
+   * giving it again doesn't link them back. Withdrawing `recurring_charges`
+   * stops the charges by the subscription and leaves the method linked; to
+   * switch them on, call `subscription.setAutopay()`. A call that changes
+   * nothing records nothing, unless it names a card.
    *
    * The third argument is the channel, or {@link ConsentOptions} with the
    * channel and the card.

@@ -804,9 +804,15 @@ await client.paymentMethods.unlink(method.id);
 ```
 
 Nothing is charged from it from that moment. A top-up already charged goes on
-as usual. Unlinking the last method withdraws the consent to linking too, and
-the next linking asks for it again. It works the other way round as well:
+as usual. Unlinking the last `one_click` method withdraws the consent to linking
+too, and the next linking asks for it again. It works the other way round as well:
 `client.consents.set(PAYMENT_METHOD_CONSENT, false)` unlinks all of them.
+
+The list also has methods with `kind: "recurring"`, linked
+[for the subscription](#paying-for-the-subscription-from-a-linked-method). They
+always have `can_charge: false` and the reason `subscription_only`, so keep them
+out of the top-up form. "Unlink" works for them too, and the subscription is then
+paid from the balance only.
 
 A link can have a term, `expires_at`. With `expires_soon` it ends within two
 weeks: offer to link the method again with the next top-up, with the box
@@ -818,6 +824,211 @@ works until its term ends, so unlink it once the new one has `can_charge`.
 `client.cards.order()` and an order made with the sign-in don't take a linked
 method and don't link one: the user pays for the card at the bank. Don't show
 linked methods or the box on that form.
+
+## Paying for the subscription from a linked method
+
+The plan's fee is taken from the balance. The user can link a bank account or a
+card for the plan, and on the renewal day what the balance lacks is charged
+from it, with the top-up fee on top. It needs platform 0.10.0 and is off until
+the site switches it on.
+
+A method linked for [one-click top-ups](#topping-up-in-one-click) can't pay for
+the subscription, and the other way round. Each is linked separately, under a
+consent of its own.
+
+### Before the user agrees
+
+```ts
+const autopay = await client.subscription.autopay();
+if (autopay.status === "off" && autopay.options.length > 0) showOffer(autopay);
+```
+
+`options` is empty when the site doesn't offer this or no paid plan is running.
+On the consent screen show, before the button:
+
+- the fee and the period: `monthly_fee`, `currency` and `period_days`, for
+  example "9.99 USD every 30 days";
+- that the balance is used first, and only the missing part is charged, with
+  the top-up fee on top and without asking each time;
+- `smallest_charge` of the chosen option, when it isn't `null`: "The smallest
+  charge is 100 RUB. If less is missing, we charge 100 RUB and the rest stays
+  on your balance." It is in the option's own `currency`;
+- that it can be switched off at any time;
+- the text of the consent: `client.consents.text(RECURRING_CHARGES_CONSENT)`
+  has the documents, when the site has published them.
+
+This is a separate consent (`recurring_charges`). Give it a checkbox or a button
+of its own, never ticked in advance, and don't join it with the box that saves a
+method for one-click top-ups.
+
+### Linking
+
+```ts
+import { isApiError, type SubscriptionAutopay } from "@takeal/cusfront-sdk";
+
+// `option` is the one of `autopay.options` the user chose, on a screen that
+// showed this very `autopay`.
+const started = await client.subscription.setAutopay({
+  method: option.method,
+  monthly_fee: autopay.monthly_fee!, // what the user saw
+  currency: autopay.currency!,
+  metadata: { return_url: `${location.origin}/subscription` },
+});
+showLink(started);
+
+function showLink({ link }: SubscriptionAutopay) {
+  if (link?.status !== "pending") return;
+  if (link.confirmation_url) {
+    // An SBP link, as with a top-up.
+    return isPhone ? showBankButton(link.confirmation_url) : showQr(link.confirmation_url);
+  }
+  if (link.redirect_url) location.href = link.redirect_url;
+}
+```
+
+Draw `confirmation_url` yourself, by the same rules as
+[an SBP payment link](#showing-the-payment). `redirect_url` is the provider's
+page, for when there is no `confirmation_url`. The bank shows the user the plan,
+the sum and the period, and no money is taken for linking.
+
+Poll while `link.status` is `pending`, also after the user comes back from the
+provider's page:
+
+```ts
+async function watchLink(started: SubscriptionAutopay) {
+  const id = started.link?.payment_method_id;
+  let now = started;
+  while (now.link?.status === "pending" && screenIsOpen()) {
+    await new Promise((done) => setTimeout(done, 3000));
+    now = await client.subscription.autopay().catch((e) => {
+      if (isApiError(e) && e.status < 500) throw e; // signed out, for example
+      return now; // no answer this time, ask again
+    });
+  }
+  if (now.link?.status === "failed") return showNotLinked(now.link.failure_kind);
+  if (now.link) return; // the user left the screen
+  if (now.payment_method?.id !== id) {
+    // Just confirmed and not in use yet, or the plan changed meanwhile.
+    await new Promise((done) => setTimeout(done, 3000));
+    now = await client.subscription.autopay();
+  }
+  showAutopay(now); // the table below
+}
+```
+
+Look at `link`, not at `status` alone: when the user replaces a method, `status`
+stays `on` with the old one until the new one is confirmed. If `link` is gone and
+`payment_method` still isn't the new one, the link was called off or the plan
+changed while the user was at the bank: offer to link again.
+
+A link can wait for days, so let the user leave. They get a notification when
+the charges are on. Next time show the same link from `autopay().link`, with a
+button to get a new one: `setAutopay()` gives back the same link within 15
+minutes and a new one after that. After a lost connection just send the same
+request again. To call off a link that isn't confirmed yet, unlink its
+`payment_method_id`.
+
+### What to show afterwards
+
+| `status` | What it means | What to show |
+|---|---|---|
+| `on` | What the balance lacks is charged from `payment_method`. | Its `bank` and `last_digits` (either may be `null`), and "Switch off". With `expires_soon` offer to link again. |
+| `consent_needed` | The plan changed or its price went up. Nothing is charged. | The new fee next to `agreed_fee`, and the consent screen again. |
+| `unavailable` | It is on, but nothing can be charged now. | A sentence for `reason`, and advice to keep enough on the balance. |
+| `off` | The fee comes from the balance only. | The offer, when there are `options`. `reason: "link_ended"`: say that the link ended. |
+
+`reason` for `unavailable`: `payment_method_blocked` (the bank stopped charges
+for a while), `payment_method_not_active` (it isn't linked any more, offer to
+link again), `payments_on_hold` (point to support) or `charges_off` (the site has
+switched such charges off).
+
+After a price rise or a change of the plan the user has to agree again and
+confirm at the bank, because the bank showed them the old sum. Show the whole
+consent screen and call `setAutopay()` with `method`; the old
+`payment_method_id` is refused with `link_again`. Until then the fee comes from
+the balance only. A lower price is charged without asking.
+
+A few days before a renewal the platform reminds the user of the sum and where
+it will be taken from.
+
+### Switching off, and on again
+
+```ts
+await client.subscription.stopAutopay();
+```
+
+Nothing new is charged from that moment, and the consent is withdrawn. A charge
+the bank is already working on may still go through; its money goes to the
+balance. The method stays linked, so say so and put "Unlink" next to it
+(`client.paymentMethods.unlink(id)`). Unlinking it ends the charges too.
+
+To switch on again without the bank, find the method among the linked ones and
+show the consent screen as before, since this is a new consent:
+
+```ts
+const { payment_methods } = await client.paymentMethods.list();
+const linked = payment_methods.filter((m) => m.kind === "recurring" && m.status === "active");
+
+await client.subscription.setAutopay({
+  payment_method_id: picked.id, // one of `linked`
+  monthly_fee: autopay.monthly_fee!,
+  currency: autopay.currency!,
+});
+```
+
+On that list such methods always have `can_charge: false` and
+`unavailable_reason: "subscription_only"`: a top-up can't be charged from them.
+It isn't an error, so label them "For the subscription".
+
+### When the bank refuses
+
+Nothing is taken, and the plan stays with the user through its grace period.
+They get a notification. The charge is tried again as many times and as often as
+the site has set, never after the grace period.
+
+```ts
+const [sub, autopay] = await Promise.all([
+  client.subscription.get(),
+  client.subscription.autopay(),
+]);
+const charge = autopay.last_charge;
+if (sub?.status === "grace" && charge?.status === "refused" && charge.failure_code !== "not_due") {
+  // "We couldn't charge your account. The plan stays until 14 January."
+  showRefused({ until: sub.current_period_end, nextTry: autopay.next_try_at });
+}
+```
+
+`next_try_at` is `null` when there won't be another attempt at this renewal.
+Either way offer two ways out: top up the balance, or link another method. With
+a new method on, a renewal in its grace period is charged at once.
+
+Check `sub.status` as above: `last_charge` stays after the renewal has been paid
+another way. Word the `failure_code` values you know (`declined`,
+`payment_method_blocked`, `payment_method_revoked`, `charge_limit`,
+`payments_on_hold`) and show a general sentence for the rest.
+
+While `last_charge.status` is `asked` or `sent`, or if it ends as `unknown`, the
+bank hasn't said whether it took the money. Say that you are waiting for the bank
+and that nobody will charge a second time for this renewal meanwhile. If the user
+would rather not wait, they can top up; money that arrives later stays on the
+balance.
+
+### Refusals
+
+`setAutopay()` takes no money. It is refused with one of these:
+
+| `e.code` | What happened | What to do |
+|---|---|---|
+| `price_changed` (409) | The fee is not the one you sent. | Read `autopay()` again, show the new fee and ask again. Never resend it by yourself. |
+| `link_again` (409) | This method was linked for another plan or a lower fee. | Link again with `method`. |
+| `payment_method_not_active` (409), `payment_method_not_found` (404) | It isn't linked any more, or isn't for the subscription. | Offer to link one with `method`. |
+| `linking_not_available` (409) | This way of paying can't be linked right now. | Offer another one of `options`, or paying from the balance. |
+| `subscription_not_charged` (409) | No paid plan is running. | Read the subscription again and hide the offer. |
+| `charge_limit` (402) | The plan costs more than one charge may take. | Say that this plan is paid from the balance. |
+| `charges_off` (409) | The site has switched such charges off. | Hide the offer. |
+| `payments_on_hold` (409) | The account's payments wait for support. | Show `e.message` and point to support. |
+| `verification_required` (403) | This way of paying needs an identity check. Thrown as `VerificationRequiredError`. | Lead them to the check for `e.requiredLevel`. |
+| `validation` (400) | Neither `method` nor `payment_method_id` was sent, or both. | Fix the request. |
 
 ## Paying a shop's QR code
 
@@ -1709,6 +1920,8 @@ const ref = await client.referral.get();
 - A code the user signed up with keeps working on the operations its
   program covers, within its limits, so "half off the first card" can come
   with a sign-up link without the user typing it again.
+- The fee can be charged from a linked bank account or card when the balance
+  is short: see [Paying for the subscription from a linked method](#paying-for-the-subscription-from-a-linked-method).
 - `client.subscription.get()` shows a gift subscription as `kind: "gift"`;
   `gift_until: null` means it doesn't end.
 - `tier_icon_url` is the plan's own picture (WebP or SVG) that the operator
@@ -1852,8 +2065,11 @@ withdrawn later; the required ones go with the account.
 
 `payment_method_linking` is given by the box on the top-up form (see
 [Topping up in one click](#topping-up-in-one-click)). `recurring_charges` is a
-separate consent, to charges by a subscription. Withdrawing either unlinks at
-once the payment methods linked under it and leaves the others alone.
+separate consent, to charges by a subscription; `subscription.setAutopay()` gives
+it (see [Paying for the subscription from a linked method](#paying-for-the-subscription-from-a-linked-method)).
+Withdrawing the first unlinks at once the payment methods linked under it.
+Withdrawing the second stops the charges at once and leaves the method linked.
+Neither touches the other.
 
 #### What reaches the card issuer
 
@@ -2522,6 +2738,7 @@ Available now:
 - `@takeal/cusfront-sdk/close-requests` — `CloseRequestsResource` (close a card with money on it; see [Closing a card with money on it](#closing-a-card-with-money-on-it)).
 - `@takeal/cusfront-sdk/documents` — `DocumentsResource` (blog posts, the knowledge base, legal pages; see [Documents](#documents)).
 - `@takeal/cusfront-sdk/blog` — `BlogResource` (deprecated: the blog is a category of Documents now).
+- `@takeal/cusfront-sdk/subscription` — `SubscriptionResource` (the user's plan; see [Paying for the subscription from a linked method](#paying-for-the-subscription-from-a-linked-method)).
 - `@takeal/cusfront-sdk/subscriptions` — `SubscriptionsResource` (announcement channels; deprecated, see [Preferences](#preferences)).
 - `@takeal/cusfront-sdk/wallet` — `WalletResource` (the wallet's currency).
 - `@takeal/cusfront-sdk/sessions` — `SessionsResource` (where the user is signed in).
