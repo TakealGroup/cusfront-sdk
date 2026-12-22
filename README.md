@@ -273,6 +273,18 @@ const options = await client.fundingOptions.list();
 const direct = options.find((o) => o.targets.includes("card"));
 ```
 
+An option is a funding connector or a route, a way to top up with several
+connectors behind it. A route has a `name` to show, one method in `methods`
+and one price; for a connector of its own `name` is `null`, so name it by its
+methods. Either way its `slug` is what `funder_slug` takes. Which connector of
+a route takes the payment is decided when the deposit is made, so
+`deposit.connector_slug` is not on this list for such a deposit. Find a
+deposit's option by the route first:
+
+```ts
+const option = options.find((o) => o.slug === (deposit.route_code ?? deposit.connector_slug));
+```
+
 Top up an existing card with `card_id`, or issue a new card with its first
 top-up with `issue_card` (the fields of `cards.create`). The card's price
 comes out of the top-up and the rest is its starting balance.
@@ -341,7 +353,7 @@ const session = await client.auth.verifyEmailCode({
   },
 });
 if (session.card_order) {
-  location.href = session.card_order.deposit.redirect_url!;
+  showPayment(session.card_order.deposit); // see "Showing the payment"
 } else {
   // session.card_order_error says why no payment was opened (the product
   // is off sale, SBP is down, there's no rate). The user is signed in, so
@@ -352,6 +364,9 @@ if (session.card_order) {
 The same works for an address that already has an account: the card goes to
 that account. `auth.register({ email, password, cardOrder })` does it with a
 password instead.
+
+`showPayment` is yours: it draws the SBP code or sends the user to the
+provider's page, as in [Showing the payment](#showing-the-payment).
 
 The API prices the card in the payment's currency (`card_order.amount`, in
 roubles for SBP) with the rate locked, and opens the top-up that issues it.
@@ -430,12 +445,12 @@ the new quote from it. Without `expectedAmount` an order works as before.
 ## Topping up by SBP
 
 A rouble top-up through Russia's instant payments goes like this: the user
-picks SBP, sees the rate, pays on the bank's page, comes back, and the wallet
-is bigger. The API prices each way of paying on its own terms, so read them
+picks SBP, sees the rate, pays in the bank's app or on the provider's page,
+and the wallet is bigger. The API prices each way of paying on its own terms, so read them
 before drawing the form.
 
 ```ts
-// 1. The connector that takes SBP, and what it costs. `method_terms` has
+// 1. The way to top up that takes SBP, and what it costs. `method_terms` has
 //    one entry per method: the currency to ask for, the fee and its kind,
 //    how long a quote lives, the floor, the cap and the day's limit.
 const options = await client.fundingOptions.list();
@@ -472,7 +487,7 @@ show(`${quote.credited_amount} ${quote.credited_currency} at ${perUnit.toFixed(2
 // line of its own, taken off what is credited when the top-up settles; a
 // plan's or a promo code's discount comes off that line.
 
-// 4. Pay. The deposit is a redirect: send the user to the bank's page.
+// 4. Pay.
 const deposit = await client.deposits.initiate({
   amount: quote.source_amount,
   currency: "RUB",
@@ -482,10 +497,10 @@ const deposit = await client.deposits.initiate({
   metadata: { return_url: `${location.origin}/wallet?deposit=` },
   idempotencyKey: crypto.randomUUID(),
 });
-location.href = deposit.redirect_url!;
+showPayment(deposit); // the next section
 
-// 5. Back from the bank: poll until the deposit settles, then redraw the
-//    balance. `expires_at` is when the deposit stops waiting for the payment.
+// 5. Poll until the deposit settles, then redraw the balance. `expires_at` is
+//    when the deposit stops waiting for the payment.
 const final = await client.deposits.get(deposit.id);
 // final.status: "confirmed" → balance updated; "expired" → nobody paid in
 // time, offer a new quote; "failed" → the bank refused, final.failure_reason says why.
@@ -496,6 +511,102 @@ of its quote, and turns `confirmed`. The amount outside the method's floor or
 cap, or over the day's limit, is refused by `quote()` and `initiate()` with
 400 `deposit_limit` and a sentence for the user.
 
+### Showing the payment
+
+A deposit is paid by an SBP link your own page shows, or on the provider's
+page. `depositPayment` says which:
+
+```ts
+import { depositPayment, type Deposit } from "@takeal/cusfront-sdk";
+
+function showPayment(deposit: Deposit) {
+  const payment = depositPayment(deposit);
+  switch (payment.kind) {
+    case "link":    // payment.url, payment.expiresAt (null: no end is known)
+      return isPhone ? showBankButton(payment.url) : showQr(payment.url);
+    case "page":
+      location.href = payment.url;
+      return;
+    case "waiting": // the provider hasn't answered yet
+      return showSpinner();
+    case "over":
+      return deposit.status === "confirmed" ? showDone() : offerNewPayment();
+  }
+}
+```
+
+After `initiate()`, poll `client.deposits.get(id)` every few seconds and call
+`depositPayment` on each answer. Redraw when the kind or the link changes;
+the page needs opening only once.
+
+- `link`: on a computer draw `payment.url` as a QR code, on a phone open it
+  from a button. Count down to `payment.expiresAt` when there is one.
+- `waiting`: keep polling and don't start a new deposit. The deposit gets its
+  link or its final state within minutes, and a payment that arrives late is
+  still credited.
+- `over` with the deposit still `pending` or `redirect_required`: the link ran
+  out. Offer a new payment, and keep polling the old deposit while the screen
+  is open: a payment made in the last seconds can still turn it `confirmed`.
+
+The SDK doesn't draw QR codes. Any library that runs in the browser will do,
+for example `qrcode`:
+
+```ts
+import QRCode from "qrcode";
+
+// Exactly the link, nothing added. Dark on white with a margin, in a dark
+// theme too: many bank apps can't read an inverted code.
+await QRCode.toCanvas(canvas, payment.url, { width: 280, margin: 4 });
+```
+
+Don't send the link to a website that makes QR pictures: whoever has the link
+sees the payment.
+
+On a phone the user can't scan their own screen, so give them a button, a
+plain link to the same address:
+
+```tsx
+<a href={payment.url}>Open the bank app</a>
+```
+
+Let the user tap it: browsers often block an app opened by a script. The
+address is `https://` or a bank app's own (`bank100000000111://…`). Nothing
+happens on a phone without that app, so keep the QR code one tap away for
+paying from another device. In the Telegram Mini App open an `https://` link
+with `Telegram.WebApp.openLink(url)`. The bank may not bring the user back to
+your page; polling shows the result when they return.
+
+### Another way to pay
+
+With `deposit.can_switch` the user may ask for another way to pay the same
+deposit, for example when their bank doesn't open the code. The amount and
+the rate stay:
+
+```ts
+if (deposit.can_switch) {
+  // Say it next to the button: "Pay only once. If you have already paid, wait."
+  const next = await client.deposits.switch(deposit.id);
+  showPayment(next); // a new link, or "waiting" for a moment
+}
+```
+
+The first link still works after that. Warn the user to pay only once: a
+second payment isn't credited by itself, and support has to sort it out.
+`can_switch` disappears when there is nothing more to offer or a payment has
+arrived.
+
+| `e.code` | What happened | What to do |
+|---|---|---|
+| `deposit_over` (409) | The deposit is paid, failed or expired. | Read it again with `get()` and show how it ended. |
+| `no_other_terminal` (409) | There is nothing else to offer right now. | Keep the link the user has, it still works. |
+| `switch_not_allowed` (409) | This deposit can't be paid another way. | Hide the button. |
+| `too_soon` (429) | Another way was asked for less than 30 seconds ago. | Keep the button off for half a minute. |
+
+Without an answer (a network error), read the deposit again before asking
+once more: the link may have changed already.
+
+### A top-up that goes onto a card
+
 The deposit comes back with `target: "card"` and a `card_load_status`. It is
 `pending` until the card provider has loaded the card, then `succeeded`. If
 the card can't take it, the deployment either puts the money on the wallet
@@ -504,7 +615,9 @@ it for support to finish (`card_load_status: "failed"`). Errors:
 `target_not_allowed` (this connector doesn't top up that target),
 `card_not_eligible` (the card isn't active or isn't prepaid),
 `amount_too_small` (a new card's price plus a starting balance don't fit in
-the amount).
+the amount). 503 `connector_incompatible` means this way to top up takes no
+new payments right now and nothing was charged: read
+`fundingOptions.list()` again and offer what is there.
 
 ## Card details and PIN
 
@@ -1794,7 +1907,7 @@ Available now:
 
 - `@takeal/cusfront-sdk` — `createClient` + types.
 - `@takeal/cusfront-sdk/auth` — auth-only entry.
-- `@takeal/cusfront-sdk/deposits` — `DepositsResource` (money IN via a funder connector).
+- `@takeal/cusfront-sdk/deposits` — `DepositsResource` (money IN via a funder connector) and `depositPayment` (see [Showing the payment](#showing-the-payment)).
 - `@takeal/cusfront-sdk/funding-options` — `FundingOptionsResource` (the ways to top up; see [Topping up a card directly](#topping-up-a-card-directly)).
 - `@takeal/cusfront-sdk/cards` — `CardsResource` (cards backed by the wallet balance).
 - `@takeal/cusfront-sdk/balance` — `BalanceResource` (per-currency wallet balance).

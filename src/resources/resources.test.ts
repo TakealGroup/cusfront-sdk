@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { HttpClient, type FetchLike } from "../http.js";
 import { inMemoryStore } from "../token-store.js";
-import { DepositsResource, type Deposit, type FundingQuote, type Refund } from "./deposits.js";
+import {
+  DepositsResource,
+  depositPayment,
+  type Deposit,
+  type FundingQuote,
+  type Refund,
+} from "./deposits.js";
 import {
   CardsResource,
   priceChangedQuote,
@@ -1137,6 +1143,73 @@ describe("DepositsResource (straight onto a card)", () => {
       method: "card",
       issue_card: { product_id: "prod_1", name: "Travel", design_id: null, use_bonus: false },
     });
+  });
+});
+
+describe("depositPayment", () => {
+  const LINK = "https://qr.nspk.ru/AS1000";
+  const PAST = "2020-01-01T00:00:00Z";
+  const FUTURE = "2099-01-01T00:00:00Z";
+
+  it.each<[string, Partial<Deposit>, ReturnType<typeof depositPayment>]>([
+    [
+      "the link goes before the provider's page",
+      { sbp_payment_url: LINK, sbp_expires_at: FUTURE },
+      { kind: "link", url: LINK, expiresAt: FUTURE },
+    ],
+    [
+      "a link without an end",
+      { sbp_payment_url: LINK, redirect_url: LINK },
+      { kind: "link", url: LINK, expiresAt: null },
+    ],
+    ["no link: the page, as before", {}, { kind: "page", url: "https://psp.test/3ds" }],
+    [
+      "the link ran out",
+      { sbp_expires_at: PAST, redirect_url: null, can_switch: true },
+      { kind: "over" },
+    ],
+    ["the link ran out and the page is still named", { sbp_expires_at: PAST }, { kind: "over" }],
+    [
+      "the provider hasn't answered",
+      { status: "pending", redirect_url: null },
+      { kind: "waiting" },
+    ],
+    ["paid", { status: "confirmed", sbp_expires_at: FUTURE }, { kind: "over" }],
+    ["failed", { status: "failed" }, { kind: "over" }],
+    ["expired", { status: "expired" }, { kind: "over" }],
+  ])("%s", (_, fields, expected) => {
+    expect(depositPayment({ ...DEPOSIT, ...fields })).toEqual(expected);
+  });
+});
+
+describe("DepositsResource (another way to pay)", () => {
+  it("switch POSTs /me/deposits/{id}/switch and returns the deposit with its new link", async () => {
+    const switched: Deposit = {
+      ...DEPOSIT,
+      method: "sbp",
+      connector_slug: "indigo-b",
+      route_code: "sbp-main",
+      redirect_url: null,
+      sbp_payment_url: "https://qr.nspk.ru/AS2000",
+    };
+    const { captured, http } = rig(switched);
+    const out = await new DepositsResource(http).switch("dep 1");
+    expect(captured[0]!.url).toBe("https://api.test/v1/me/deposits/dep%201/switch");
+    expect(captured[0]!.init.method).toBe("POST");
+    expect(out).toEqual(switched);
+  });
+
+  it.each([
+    [409, "deposit_over"],
+    [409, "no_other_terminal"],
+    [409, "switch_not_allowed"],
+    [429, "too_soon"],
+  ])("switch throws %i %s", async (status, code) => {
+    const { http } = rig({ code, message: "no" }, status);
+    const e = await new DepositsResource(http).switch("dep_1").catch((x: unknown) => x);
+    expect(isApiError(e)).toBe(true);
+    expect((e as ApiError).status).toBe(status);
+    expect((e as ApiError).code).toBe(code);
   });
 });
 

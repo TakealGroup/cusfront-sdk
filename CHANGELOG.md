@@ -4,6 +4,30 @@ All notable changes to `@takeal/cusfront-sdk` are documented here. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+Works with every platform version in `SUPPORTED_MEISTER`; the additions below
+need platform 0.10.0.
+
+### Added
+
+- A deposit, a card order's included, can carry the SBP payment link itself:
+  `sbp_payment_url` and `sbp_expires_at`. Draw it as a QR code on a computer
+  and open it on a phone instead of sending the user to `redirect_url`. The
+  link is there only while it can be paid; `sbp_expires_at` without a link
+  means the user should start a new payment.
+- `depositPayment(deposit)` says what to show: the link, the provider's page,
+  that the provider hasn't answered yet, or that there is nothing to pay any
+  more. A storefront that opens `redirect_url` by itself keeps working where
+  there is one; with neither link, keep polling and don't start a new deposit.
+- `client.deposits.switch(id)` asks for another way to pay the same deposit
+  when it has `can_switch`. The first link still works after that, so warn the
+  user to pay only once. The README lists the errors.
+- A funding option can be a route with several connectors behind it: `name` is
+  what to show, and `slug` is the route's code, which `funder_slug` takes like
+  any other. Such a deposit has `route_code`; find its option by
+  `deposit.route_code ?? deposit.connector_slug`.
+
 ## [0.9.12] — 2026-12-22
 
 Works with every platform version in `SUPPORTED_MEISTER`; the additions below

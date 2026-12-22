@@ -16,16 +16,19 @@ import { analyticsIds, type AnalyticsIds } from "./attribution.js";
  *   POST   /me/deposits              → initiate
  *   GET    /me/deposits              → list (most recent first)
  *   GET    /me/deposits/{id}         → get
+ *   POST   /me/deposits/{id}/switch  → switch
  *   POST   /me/deposits/{id}/refunds → refund
  *
  * A deposit is rarely terminal on the initiate call: real PSPs return
- * `redirect_required` (3DS / APM redirect) and flip to `confirmed` later via
- * a connector → Takeal API inbound event. Poll `get(id)` or watch the user's
- * webhook stream for the `deposit.confirmed` / `deposit.failed` outcome.
+ * `redirect_required` (3DS / APM redirect, or an SBP link) and flip to
+ * `confirmed` later via a connector → Takeal API inbound event. Poll
+ * `get(id)` or watch the user's webhook stream for the `deposit.confirmed` /
+ * `deposit.failed` outcome. {@link depositPayment} says what to show meanwhile.
  */
 
 /**
- * Lifecycle of a deposit. `redirect_required` carries `redirect_url`.
+ * Lifecycle of a deposit. `redirect_required` carries `redirect_url` or
+ * `sbp_payment_url`.
  * `expired`: nobody paid before `expires_at`; the user starts over with a
  * new quote. A payment that still arrives is credited at the stored rate
  * and the deposit turns `confirmed` after all.
@@ -60,8 +63,9 @@ export interface CreateQuoteInput {
    */
   target_currency?: string;
   /**
-   * The funding connector the deposit will go through (`funder_slug` of
-   * `initiate()`). With `method`, the quote is priced on that method's own
+   * The way to top up the deposit will go through: `slug` from
+   * `fundingOptions.list()`, a connector's or a route's, the same one as
+   * `funder_slug` of `initiate()`. With `method`, the quote is priced on that method's own
    * terms from `fundingOptions.list()`: its fee and kind, its rate source,
    * its lifetime, its limits. Sent as `connector_slug`.
    */
@@ -166,8 +170,19 @@ export interface FundingQuote {
 export interface Deposit {
   id: string;
   user_id: string;
-  /** Slug of the funder that handled this deposit, as configured by the deployment. */
+  /**
+   * Slug of the funder that handled this deposit, as configured by the
+   * deployment. For a deposit made through a route it is the connector that
+   * took the payment, and it may change while the deposit waits.
+   */
   connector_slug: string;
+  /**
+   * The code of the funding route the deposit was made through; absent when
+   * it went to a connector directly. To find the deposit's option in
+   * `fundingOptions.list()`, compare `slug` with
+   * `route_code ?? connector_slug`. Needs platform 0.10.0.
+   */
+  route_code?: string | null;
   /** The connector's own reference, populated once it responds. */
   provider_reference: string | null;
   status: DepositStatus;
@@ -175,8 +190,29 @@ export interface Deposit {
   amount: string;
   currency: string;
   method: DepositMethod;
-  /** Present when `status === "redirect_required"` — send the user here. */
+  /**
+   * The provider's page: send the user here when there is no
+   * `sbp_payment_url`. {@link depositPayment} picks between the two.
+   */
   redirect_url: string | null;
+  /**
+   * The SBP payment link itself: `https://`, or the address of a bank's app
+   * (`bank` and twelve digits, then `://`). Draw it as a QR code on a computer
+   * and open it on a phone. There only while it can be paid. Needs platform
+   * 0.10.0.
+   */
+  sbp_payment_url?: string | null;
+  /**
+   * Until when `sbp_payment_url` can be paid; absent when the provider names
+   * no end. It stays after the link is gone: with this set and no link, offer
+   * to start a new payment.
+   */
+  sbp_expires_at?: string | null;
+  /**
+   * True when the user may ask for another way to pay this deposit with
+   * `deposits.switch(id)`. Absent otherwise. Needs platform 0.10.0.
+   */
+  can_switch?: boolean;
   failure_reason: string | null;
   /** Final settled amount once confirmed (may differ from `amount` on FX). */
   confirmed_amount: string | null;
@@ -254,9 +290,11 @@ export interface InitiateDepositInput {
   currency: string;
   method: DepositMethod;
   /**
-   * Optional. Slug of a specific funder to route through. Omit to
-   * let the Takeal API pick the first active funder. Unknown slug → 400; empty
-   * funder list → 503.
+   * Optional. The way to top up: `slug` from `fundingOptions.list()`, a
+   * connector's or a route's. Omit to let the Takeal API pick the first
+   * active one. Unknown slug → 400; empty funder list → 503. 503
+   * `connector_incompatible`: this way takes no new payments right now and
+   * nothing was charged; read `fundingOptions.list()` again.
    */
   funder_slug?: string;
   /**
@@ -356,6 +394,44 @@ export interface Refund {
   updated_at: string;
 }
 
+/** What to show for a deposit; see {@link depositPayment}. */
+export type DepositPayment =
+  /** The SBP link: a QR code on a computer, a button that opens it on a phone. */
+  | { kind: "link"; url: string; expiresAt: string | null }
+  /** The provider's page: send the user there. */
+  | { kind: "page"; url: string }
+  /** The provider hasn't answered yet: keep polling, don't start another deposit. */
+  | { kind: "waiting" }
+  /**
+   * Nothing to pay here any more: `status` is final, or the link ran out.
+   * Unless `status` is `confirmed`, offer to start a new payment.
+   */
+  | { kind: "over" };
+
+/**
+ * What to show the user for a deposit, from `initiate()`, `get()`,
+ * `switch()` or a card order. Call it on every fresh copy: the platform drops
+ * the link once it can't be paid, so the user's clock is not asked.
+ */
+export function depositPayment(
+  deposit: Pick<Deposit, "status" | "redirect_url" | "sbp_payment_url" | "sbp_expires_at">,
+): DepositPayment {
+  if (deposit.status !== "pending" && deposit.status !== "redirect_required") {
+    return { kind: "over" };
+  }
+  if (deposit.sbp_payment_url) {
+    return {
+      kind: "link",
+      url: deposit.sbp_payment_url,
+      expiresAt: deposit.sbp_expires_at ?? null,
+    };
+  }
+  // The platform gives an end only together with a link: the link ran out.
+  if (deposit.sbp_expires_at) return { kind: "over" };
+  if (deposit.redirect_url) return { kind: "page", url: deposit.redirect_url };
+  return { kind: "waiting" };
+}
+
 export class DepositsResource {
   constructor(private readonly http: HttpClient) {}
 
@@ -381,6 +457,10 @@ export class DepositsResource {
    * Start a top-up. 409 `payments_on_hold`: a payment on this account was
    * not accepted and new ones wait until support sorts it out. Show the
    * message as it comes and point the user to support.
+   *
+   * Pass the result to {@link depositPayment} to know what to show. A deposit
+   * that comes back `pending` with neither link waits for its provider: keep
+   * polling `get()` and don't start another one.
    */
   async initiate(input: InitiateDepositInput): Promise<Deposit> {
     const { idempotencyKey, issue_card, ...rest } = input;
@@ -397,6 +477,25 @@ export class DepositsResource {
   /** Fetch one deposit by id — the poll target while a redirect resolves. */
   async get(id: string): Promise<Deposit> {
     return this.http.get<Deposit>(`/me/deposits/${encodeURIComponent(id)}`);
+  }
+
+  /**
+   * Ask for another way to pay a deposit with `can_switch`, for example when
+   * the bank's app doesn't open the code. The deposit keeps its id, amount and
+   * rate and comes back with a new link: show that one from now on. It may
+   * also come back with neither link yet; then keep polling.
+   *
+   * The link before it can still be paid, so tell the user to pay only once:
+   * a second payment isn't credited by itself, and support has to sort it out.
+   *
+   * Errors: 409 `deposit_over` (paid, failed or expired: read it again), 409
+   * `no_other_terminal` (nothing else to offer now, the link the user has
+   * still works), 409 `switch_not_allowed` (this deposit can't be paid another
+   * way), 429 `too_soon` (less than 30 seconds since the last one). Needs
+   * platform 0.10.0.
+   */
+  async switch(id: string): Promise<Deposit> {
+    return this.http.post<Deposit>(`/me/deposits/${encodeURIComponent(id)}/switch`);
   }
 
   /** List the caller's deposits, most recent first. */

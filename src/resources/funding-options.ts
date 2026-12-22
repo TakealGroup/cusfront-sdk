@@ -4,8 +4,9 @@ import type { DepositMethod, FeeKind } from "./deposits.js";
 /**
  * Funding options resource — `client.fundingOptions.*`.
  *
- * The ways the user can top up on this deployment: each funding connector,
- * where its top-ups may land and which payment methods it takes. Build the
+ * The ways the user can top up on this deployment: a funding connector, or a
+ * funding route with several connectors behind it, where its top-ups may land
+ * and which payment methods it takes. Build the
  * top-up screen from this list instead of fixed connector names: a
  * deployment may top up the wallet only, cards only (no wallet at all), or
  * let the user choose.
@@ -53,8 +54,18 @@ export interface MethodTerms {
 
 /** One way to top up. */
 export interface FundingOption {
-  /** Pass it as `funder_slug` to `deposits.initiate`. */
+  /**
+   * Pass it as `funder_slug` to `deposits.initiate`. For a funding route it is
+   * the route's code; a deposit's option is the one whose `slug` equals
+   * `deposit.route_code ?? deposit.connector_slug`.
+   */
   slug: string;
+  /**
+   * The name to show for a funding route, which has one entry in `methods`.
+   * `null` for a connector of its own: name it by its methods. Platforms
+   * before 0.10.0 leave it out.
+   */
+  name?: string | null;
   mode: FunderMode;
   /** Where a top-up through it may land. */
   targets: DepositTarget[];

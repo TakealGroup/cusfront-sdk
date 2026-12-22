@@ -17,6 +17,7 @@ import { AuthResource } from "./resources/auth.js";
 import { DepositsResource } from "./resources/deposits.js";
 import { CardsResource } from "./resources/cards.js";
 export { revealState, priceChangedQuote } from "./resources/cards.js";
+export { depositPayment } from "./resources/deposits.js";
 import { BalanceResource } from "./resources/balance.js";
 import { BonusResource } from "./resources/bonus.js";
 import { DebtResource } from "./resources/debt.js";
@@ -91,6 +92,7 @@ export {
 export type { Address, CustomerInfo } from "./types/customer.js";
 export type {
   Deposit,
+  DepositPayment,
   DepositStatus,
   DepositMethod,
   InitiateDepositInput,
@@ -406,9 +408,9 @@ export interface CusfrontClient {
   readonly client: ResolvedClientDescriptor;
   /** Auth resource: login, refresh, current user, logout. */
   readonly auth: AuthResource;
-  /** Deposits (money IN via a funder connector, to the wallet or straight onto a card): initiate, get, list, refund. */
+  /** Deposits (money IN via a funder connector, to the wallet or straight onto a card): initiate, get, switch, list, refund. */
   readonly deposits: DepositsResource;
-  /** The ways to top up: each funding connector, where its top-ups land and the methods it takes. */
+  /** The ways to top up: each funding connector or route, where its top-ups land and the methods it takes. */
   readonly fundingOptions: FundingOptionsResource;
   /** Cards (money OUT via an issuer connector): the product catalog, create, get, list, update, balance. */
   readonly cards: CardsResource;

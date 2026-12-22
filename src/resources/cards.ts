@@ -527,7 +527,7 @@ export interface CardOrderInput {
   name?: string;
   /** How the user pays, e.g. `"sbp"`. */
   method: DepositMethod;
-  /** The funding connector to pay through; omit to let the API pick one that takes `method`. Sent as `funder_slug`. */
+  /** The way to pay, `slug` from `fundingOptions.list()`, a connector's or a route's; omit to let the API pick one that takes `method`. Sent as `funder_slug`. */
   funderSlug?: string;
   /** ISO 4217 code of the payment; defaults to the currency the method is priced in. */
   currency?: string;
@@ -680,7 +680,7 @@ export interface CardOrderQuote {
 
 /** What {@link CardsResource.order} returns: the top-up to pay and its price. */
 export interface CardOrder {
-  /** Send the user to `deposit.redirect_url` when `deposit.status` is `redirect_required`. The card is issued once the payment is confirmed. */
+  /** The payment: `depositPayment(deposit)` says whether to show an SBP link or send the user to the provider's page. The card is issued once the payment is confirmed. */
   deposit: Deposit;
   /** What the user pays, decimal string, in `currency`. */
   amount: string;
@@ -1063,7 +1063,7 @@ export class CardsResource {
   /**
    * Buy a card in one step: the API prices the product in the payment's
    * currency, locks the rate and opens the top-up that issues the card.
-   * Send the user to `order.deposit.redirect_url`; the card shows as
+   * Show the payment `depositPayment(order.deposit)` gives; the card shows as
    * `pending_payment` until the payment is confirmed. The same
    * `idempotencyKey` returns the same order.
    * Errors: 400 `unknown_product` / `method_not_available` / a limit of the
