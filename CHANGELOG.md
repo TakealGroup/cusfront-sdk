@@ -4,6 +4,25 @@ All notable changes to `@takeal/cusfront-sdk` are documented here. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.12] — 2026-12-22
+
+Works with every platform version in `SUPPORTED_MEISTER`; the additions below
+need platform 0.9.12.
+
+### Added
+
+- `organization_tops_up` on `Card`: an organization gave the user this card
+  and only the organization puts money on it. Don't offer to top it up.
+  `cards.topUp()`, `cards.transfer()` to such a card and a deposit with its
+  `card_id` are refused with 409 `organization_tops_up` before any money moves.
+- Every form that sends a code can answer 429 `resend_too_soon`, as the
+  sign-in code does. The wait grows with each code asked for, and the message
+  says when to try again.
+
+### Changed
+
+- The generated types follow platform 0.9.12.
+
 ## [0.9.11] — 2026-12-17
 
 Works with every platform version in `SUPPORTED_MEISTER`; the additions below
