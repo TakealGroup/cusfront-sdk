@@ -12,16 +12,13 @@ newer platform, narrow it when the SDK relies on something only a newer
 platform has. The platform changelog (`CHANGELOG.md` in the meister repo)
 mentions SDK releases that matter to operators, with the SDK's version.
 
-## One-time setup
+## Publishing
 
-The `@takeal` scope already exists on npmjs.com. Publishing needs an npm
-account with publish rights on it, signed in on the machine that publishes:
-
-- `npm login`, or
-- a granular access token with read-write access to `@takeal/cusfront-sdk`:
-  `npm config set //registry.npmjs.org/:_authToken=<TOKEN>`.
-  In CI, put the token in `NODE_AUTH_TOKEN` and use an `.npmrc` containing
-  `//registry.npmjs.org/:_authToken=${NODE_AUTH_TOKEN}`.
+A pushed `v*` tag is mirrored to GitHub, and `.github/workflows/publish.yml`
+there checks, builds and publishes it. npm trusts that repository and that
+workflow file (Trusted Publishing), so no token exists anywhere. A version with
+a suffix (`-rc1`) goes under the `rc` dist-tag. Renaming the workflow file or
+the repository means setting the trusted publisher up again on npmjs.com.
 
 ## Steps
 
@@ -37,8 +34,7 @@ npm version 0.5.0 --no-git-tag-version
 # 3. Dry run. prepublishOnly runs typecheck, tests and build first.
 npm publish --access public --dry-run
 
-# 4. Publish, commit, and tag this repo with the same version.
-npm publish --access public
+# 4. Commit, then tag this repo with the same version. The tag publishes.
 git tag v0.5.0 && git push origin v0.5.0
 
 # 5. Check that the published package installs and imports.

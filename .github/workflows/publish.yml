@@ -1,0 +1,38 @@
+# Publishes a version tag to npm. Runs on the GitHub mirror only: npm trusts
+# this repository and this file name (Trusted Publishing), so there is no token.
+name: publish
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: publish-${{ github.ref }}
+
+jobs:
+  npm:
+    # Forgejo reads this directory too, and npm does not trust it.
+    if: github.server_url == 'https://github.com' && github.repository == 'TakealGroup/cusfront-sdk'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - run: npm ci
+      # prepublishOnly runs the type check, the tests and the build. A release
+      # candidate goes under the `rc` dist-tag, so `latest` stays where it is.
+      - run: |
+          version=$(node -p 'require("./package.json").version')
+          [ "v$version" = "$GITHUB_REF_NAME" ] || { echo "tag $GITHUB_REF_NAME, package.json $version"; exit 1; }
+          case "$version" in *-*) tag=rc ;; *) tag=latest ;; esac
+          npm publish --access public --tag "$tag"
