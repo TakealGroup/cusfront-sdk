@@ -1679,6 +1679,28 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/cards/{id}/keeping-fees": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What the card provider charged for keeping a card
+         * @description The provider's charges for keeping the card (a monthly maintenance fee,
+         *     say), newest first, with who bears each one and whether it is on the
+         *     card's books. They are not card operations and are not in their list.
+         */
+        get: operations["admin_card_keeping_fees"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/cards/{id}/moderation": {
         parameters: {
             query?: never;
@@ -3492,7 +3514,8 @@ export type paths = {
          *     `false` the money goes back to the source card. That takes a few minutes.
          *
          *     Closing an item about money that came back on a closed card also means
-         *     the platform won't book that money any more.
+         *     the platform won't book that money any more, and closing one about a card
+         *     sold after its issuer had closed it means its price won't be returned.
          */
         post: operations["resolve_compensation"];
         delete?: never;
@@ -3511,13 +3534,15 @@ export type paths = {
         get?: never;
         put?: never;
         /**
-         * Repeat a failed compensation
-         * @description Runs the failed step again, for an item with `retryable` true: so far
-         *     that is money that came back on a closed card and wasn't booked. The step
-         *     takes effect once, however often it is repeated. When it goes through,
-         *     the item closes by itself. When it fails again, the item stays open with
-         *     the new error. It takes `settlements.write`, the finance permission.
-         *     Audited.
+         * Repeat a failed compensation, or return money from an item
+         * @description Runs the step of an item with `retryable` true; `action` on the item says
+         *     what that is. `retry` repeats what failed: money that came back on a
+         *     closed card and wasn't booked. `return_money` returns the price of a stock
+         *     card that was sold after its issuer had closed it: `amount` goes to the
+         *     organization's balance or to the person's wallet, bonuses go back as
+         *     bonuses. Either takes effect once, however often it is asked for. When it
+         *     goes through, the item closes by itself. When it doesn't, the item stays
+         *     open. It takes `settlements.write`, the finance permission. Audited.
          */
         post: operations["retry_compensation"];
         delete?: never;
@@ -11990,7 +12015,8 @@ export type paths = {
         put?: never;
         /**
          * Terminate a card
-         * @description Closes the card for good. This cannot be undone.
+         * @description Closes the card for good. This cannot be undone. A card whose top-up is
+         *     still on its way can be closed once the top-up has arrived or come back.
          */
         post: operations["org_terminate_card"];
         delete?: never;
@@ -12008,8 +12034,9 @@ export type paths = {
         };
         /**
          * List a card's transactions
-         * @description Returns the payments, refunds and declines on one of your cards, newest
-         *     first, a page at a time. When more follow, the response has an
+         * @description Returns the payments, refunds and declines on one of your cards and what
+         *     its issuer charged for keeping it, newest first, a page at a time; `kind`
+         *     tells them apart. When more follow, the response has an
          *     `X-Next-Cursor` header: send its value back as `cursor` to get the next
          *     page. Money you put on the card or took back shows on the statement.
          */
@@ -12063,7 +12090,10 @@ export type paths = {
          *     `card.terminating`, `card.terminated`. A card order from stock ends with
          *     `card.created` when the card is yours, or with `card.order_refunded` when
          *     the card set aside for it could no longer be handed over and its price is
-         *     back on your balance. Top-ups: `card.reloaded` and `card.reload_failed`. Spending: `card.transaction.authorized`,
+         *     back on your balance. `card.order_refunded` can also come after
+         *     `card.created` and `card.terminated`: the card issuer turned out to have
+         *     closed the card before you bought it, and we returned the price.
+         *     `refund_amount` in it is what came back to your balance. Top-ups: `card.reloaded` and `card.reload_failed`. Spending: `card.transaction.authorized`,
          *     `card.transaction.settled`, `card.transaction.declined`,
          *     `card.transaction.reversed` and `card.transaction.refunded` (money back
          *     onto the card). After a card is closed: `card.balance_returned` (what was
@@ -14817,6 +14847,31 @@ export type components = {
             /** @description `issuer`: the old card's issuer hasn't returned the money yet. `loading`: it has, and the money is being put on this card. */
             stage: string;
         };
+        /** @description One charge of the provider's for keeping a card. */
+        CardKeepingFeeView: {
+            /** @description What was taken, decimal string, in the card's currency. */
+            amount: string;
+            /** @description `holder`: taken while the card was the holder's, and shown in their history. `platform`: taken before the card was handed over; the platform bears it and the holder doesn't see it. */
+            borne_by: string;
+            /**
+             * Format: date-time
+             * @description When the platform learned of it.
+             */
+            created_at: string;
+            /** @description ISO 4217 code. */
+            currency: string;
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: date-time
+             * @description When the provider took it.
+             */
+            occurred_at: string;
+            /** @description The charge's id at the card provider. */
+            reference: string;
+            /** @description `listed` (waits for a balance reading to say whether the card's books have it already), `posting` (about to be taken off the books), `booked` (taken off the books), `in_books` (the books had it already) or `apart` (more than the card held: what there was is taken, the rest is owed; see the user's debt). */
+            state: string;
+        };
         /** @description An operator's hold on a card. While it stands, the holder sees the card as frozen and can't unfreeze, top up, reveal or close it, or move money to or from it. An active card is frozen at the issuer as well. */
         CardModeration: {
             /** @description The hold froze the card at the issuer and will unfreeze it when lifted. False when the card was already frozen, or the freeze hasn't gone through yet. */
@@ -15930,6 +15985,11 @@ export type components = {
              */
             total: number;
         };
+        /**
+         * @description What running an item from the console does.
+         * @enum {string}
+         */
+        CompensationAction: "retry" | "return_money";
         CompensationPage: {
             items: components["schemas"]["FailedCompensation"][];
             /** Format: int64 */
@@ -18038,6 +18098,7 @@ export type components = {
         };
         /** @description A step that should have undone a failed operation and failed itself. */
         FailedCompensation: {
+            action?: null | components["schemas"]["CompensationAction"];
             /** @description How much is stuck, when it's money. */
             amount?: string | null;
             /**
@@ -18079,7 +18140,7 @@ export type components = {
              */
             resolved_by?: string | null;
             resolved_by_email?: string | null;
-            /** @description True when the step can be repeated from here (`/retry`). */
+            /** @description True when the step can be run from here (`/retry`). */
             retryable: boolean;
             /** @description One line on what is stuck. */
             title: string;
@@ -18662,7 +18723,7 @@ export type components = {
             fx_rate?: string | null;
             /** @description Stable id of the entry, unique across kinds. */
             id: string;
-            /** @description `card_purchase`, `card_refund`, `card_issued`, `card_topup`, `card_transfer`, `wallet_deposit`, `card_deposit` (a top-up that went straight onto a card; `pending` until the card is loaded), `deposit_refund`, `fee`, `balance_adjustment`, `bonus`, `closed_card_balance` (what was left on a closed card moving to the card that replaced it: `card` is the old card, `to_card` the new one; `pending` until the issuer returns the money and it is on the new card; if the new card can't take it, the money goes to the wallet and the title says so), `card_fee` (a fee for using the card: a payment, a declined payment, a cash withdrawal) or `debt_payment` (money that paid card fees owed). More kinds will be added; show an unknown one with its `title`, `amount` and `status`. */
+            /** @description `card_purchase`, `card_refund`, `card_issued`, `card_topup`, `card_transfer`, `wallet_deposit`, `card_deposit` (a top-up that went straight onto a card; `pending` until the card is loaded), `deposit_refund`, `fee`, `balance_adjustment`, `bonus`, `closed_card_balance` (what was left on a closed card moving to the card that replaced it: `card` is the old card, `to_card` the new one; `pending` until the issuer returns the money and it is on the new card; if the new card can't take it, the money goes to the wallet and the title says so), `card_fee` (a fee for using the card: a payment, a declined payment, a cash withdrawal), `card_maintenance` (what the card's provider takes for keeping the card, once a month as a rule; nothing was bought, so don't count it as a payment) or `debt_payment` (money that paid card fees owed). More kinds will be added; show an unknown one with its `title`, `amount` and `status`. */
             kind: string;
             merchant?: null | components["schemas"]["HistoryMerchant"];
             /** Format: date-time */
@@ -21007,7 +21068,7 @@ export type components = {
             /** Format: date-time */
             updated_at: string;
         };
-        /** @description A payment, refund or decline on one of your cards. */
+        /** @description A payment, refund or decline on one of your cards, or what the card's issuer charged for keeping it. */
         OrgCardTransaction: {
             /** @description Decimal string in the merchant's currency: negative for a payment, positive for a refund to the card. */
             amount: string;
@@ -21027,6 +21088,8 @@ export type components = {
             decline_reason?: string | null;
             /** Format: uuid */
             id: string;
+            /** @description `operation` for a payment, refund or decline; `maintenance` for what the card's issuer took for keeping the card, once a month as a rule. Nothing was bought with a `maintenance` line: leave it out when you count payments. */
+            kind: string;
             merchant_city?: string | null;
             /** @description Country code of the merchant. */
             merchant_country?: string | null;
@@ -30263,6 +30326,35 @@ export interface operations {
             };
         };
     };
+    admin_card_keeping_fees: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Card UUID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardKeepingFeeView"][];
+                };
+            };
+            /** @description Missing the cards.read permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     set_moderation: {
         parameters: {
             query?: never;
@@ -30590,7 +30682,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The card is plastic: a new one is activated from the stock */
+            /** @description The card is plastic: a new one is activated from the stock; or `topup_in_progress`: a top-up of the old card is still on its way, so it can't be closed yet */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -30754,7 +30846,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description `creation_pending`: the card never reached the issuer; send `force: true` to close it anyway. `first_purchase_required`: the issuer closes cards of this product only after their first purchase and would refuse; put a hold on the card instead, or send `force: true` to ask the issuer anyway. `provider_refused`: the issuer declined, the card is unchanged */
+            /** @description `creation_pending`: the card never reached the issuer; send `force: true` to close it anyway. `first_purchase_required`: the issuer closes cards of this product only after their first purchase and would refuse; put a hold on the card instead, or send `force: true` to ask the issuer anyway. `topup_in_progress`: a top-up of the card is still on its way; close the card once it has arrived or come back. `provider_refused`: the issuer declined, the card is unchanged */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -34514,7 +34606,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Already closed (`already_resolved`), or the platform is repeating the step right now (`in_progress`) */
+            /** @description Already closed (`already_resolved`), the platform is repeating the step right now (`in_progress`), or the return of a card's price has begun and has to be finished first (`return_started`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -34563,7 +34655,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The step failed again (`handler_failed`); the message says why */
+            /** @description The step didn't go through (`handler_failed`); the message says why */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -48199,7 +48291,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description `first_purchase_required`: the card closes after its first purchase; `card_locked`: only support can close this card; `move_balance_first`: the card still holds money and you have another open card in the same currency, move it there with `POST /me/cards/{id}/transfer` first; `contact_support_to_close`: the card still holds money and there is no other card to move it to, or its money comes back only when it is closed: ask for a close with a refund instead (`POST /me/cards/{id}/close-request`), and what is left goes back the way you paid; `organization_card`: the card still holds money and your organization gave it to you, so the organization closes it and its money goes back there; `provider_refused`: the issuer declined, the card is unchanged; `card_pending`: the card is not paid for yet */
+            /** @description `first_purchase_required`: the card closes after its first purchase; `card_locked`: only support can close this card; `move_balance_first`: the card still holds money and you have another open card in the same currency, move it there with `POST /me/cards/{id}/transfer` first; `contact_support_to_close`: the card still holds money and there is no other card to move it to, or its money comes back only when it is closed: ask for a close with a refund instead (`POST /me/cards/{id}/close-request`), and what is left goes back the way you paid; `organization_card`: the card still holds money and your organization gave it to you, so the organization closes it and its money goes back there; `topup_in_progress`: a top-up is still on its way to the card; `provider_refused`: the issuer declined, the card is unchanged; `card_pending`: the card is not paid for yet */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -48405,7 +48497,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The provider is not responding; nothing moved */
+            /** @description The provider is not responding or is getting too many requests; nothing moved, try again in a minute */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -51158,6 +51250,13 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["OrgCardView"];
                 };
+            };
+            /** @description `topup_in_progress`: a top-up of the card is still on its way; `provider_refused`: the issuer declined, the card is unchanged */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
