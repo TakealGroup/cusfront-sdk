@@ -1701,7 +1701,23 @@ await client.notifications.setPreferences({
 });
 ```
 
-Every field of `setPreferences` is optional; only what you pass changes.
+Every field of `setPreferences` is optional; only what you pass changes. Send
+the switches the user changed and nothing else:
+
+```ts
+// The user turned one switch off.
+const saved = await client.notifications.setPreferences({
+  categories: { card: { push: false } },
+});
+// Draw the screen from `saved`.
+```
+
+An operator can change the same switches at the user's request. A form that
+sends back everything it got from `getPreferences()` overwrites what the
+operator set after the page was opened. Switch by switch works from platform
+0.10.0; an older one replaces the whole of `categories` with what it gets, so
+there send all the switches.
+
 `primary_channel: null` goes back to automatic (the server picks by the user's
 devices). `security` and `money` can't be switched off completely: the inbox
 always gets them and at least one outward channel stays on. `marketing` is off

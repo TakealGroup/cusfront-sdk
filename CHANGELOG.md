@@ -28,6 +28,14 @@ need platform 0.10.0.
   any other. Such a deposit has `route_code`; find its option by
   `deposit.route_code ?? deposit.connector_slug`.
 
+### Changed
+
+- `client.notifications.setPreferences()` changes only the switches it is
+  sent, down to a single one. Send only those the user changed: an operator
+  can change them too, and a form that sends every switch back overwrites
+  that. Platforms before 0.10.0 replace all of `categories`, so update the
+  platform before a storefront that sends single switches.
+
 ## [0.9.12] — 2026-12-22
 
 Works with every platform version in `SUPPORTED_MEISTER`; the additions below

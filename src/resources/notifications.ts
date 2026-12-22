@@ -118,6 +118,7 @@ export interface NotificationPreferences {
  *  change. `primary_channel: null` switches back to automatic. */
 export interface NotificationPreferencesInput {
   primary_channel?: NotificationChannel | null;
+  /** Only the switches the user changed, e.g. `{ card: { push: false } }`. */
   categories?: NotificationCategoryPreferences;
   locale?: NotificationLocale | null;
 }
@@ -165,8 +166,12 @@ export class NotificationsResource {
     return this.http.get<NotificationPreferences>("/me/notification-preferences");
   }
 
-  /** Change some settings; the rest stay. Returns the stored view.
-   *  400 `validation` for an unknown category, channel or locale. */
+  /** Change some settings; the rest stay. Send only the switches the user
+   *  changed: an operator can change them too, and sending back everything
+   *  `getPreferences()` returned overwrites what they set since. Platforms
+   *  before 0.10.0 replace all of `categories` with what is sent. Returns the
+   *  stored view, to draw the screen from. 400 `validation` for an unknown
+   *  category, channel or locale. */
   async setPreferences(input: NotificationPreferencesInput): Promise<NotificationPreferences> {
     return this.http.put<NotificationPreferences>("/me/notification-preferences", {
       body: input,
