@@ -20,6 +20,7 @@ export { revealState, priceChangedQuote } from "./resources/cards.js";
 export { depositPayment } from "./resources/deposits.js";
 import { PayoutsResource } from "./resources/payouts.js";
 export { costIncreasedQuote, invalidRecipientFields } from "./resources/payouts.js";
+import { PaymentMethodsResource } from "./resources/payment-methods.js";
 import { BalanceResource } from "./resources/balance.js";
 import { BonusResource } from "./resources/bonus.js";
 import { DebtResource } from "./resources/debt.js";
@@ -128,6 +129,13 @@ export type {
   QuoteQrInput,
   QuoteRecipientInput,
 } from "./resources/payouts.js";
+export type {
+  PaymentMethod,
+  PaymentMethodKind,
+  PaymentMethodList,
+  PaymentMethodStatus,
+  PaymentMethodUnavailableReason,
+} from "./resources/payment-methods.js";
 export type {
   DepositTarget,
   FunderMode,
@@ -291,6 +299,8 @@ export {
   DISPUTE_DOCUMENTS_CONSENT,
   VERIFICATION_CONSENT,
   BIOMETRIC_CONSENT,
+  PAYMENT_METHOD_CONSENT,
+  RECURRING_CHARGES_CONSENT,
 } from "./resources/consents.js";
 export type {
   Verification,
@@ -434,6 +444,8 @@ export interface CusfrontClient {
   readonly auth: AuthResource;
   /** Deposits (money IN via a funder connector, to the wallet or straight onto a card): initiate, get, switch, list, refund. */
   readonly deposits: DepositsResource;
+  /** Bank accounts and cards the user linked to top up from in one click: list, unlink. */
+  readonly paymentMethods: PaymentMethodsResource;
   /** Payments from the balance: a shop's QR code, or money to a wallet or a bank account. Quote, confirm once, poll. */
   readonly payouts: PayoutsResource;
   /** The ways to top up: each funding connector or route, where its top-ups land and the methods it takes. */
@@ -545,6 +557,7 @@ export function createClient(opts: CreateClientOptions): CusfrontClient {
     ready: (o?: { signal?: AbortSignal }) => fetchReady(http, o),
     auth: new AuthResource(http, tokens, remembered),
     deposits: new DepositsResource(http),
+    paymentMethods: new PaymentMethodsResource(http),
     payouts: new PayoutsResource(http),
     fundingOptions: new FundingOptionsResource(http),
     cards: new CardsResource(http),

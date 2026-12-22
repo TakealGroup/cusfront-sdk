@@ -53,6 +53,20 @@ need platform 0.10.0.
 - History has the kinds `payout` (either payment) and `card_withdrawal` (money
   moved from a card to the balance to pay with). Count only the first as
   spending.
+- Top-ups in one click. The user links the bank account or card they pay from
+  and later tops up from it without going to the bank. Offer it where a
+  method's terms have `can_save`, and send `save_payment_method` with
+  `deposits.initiate()` only when the user ticked the box: it is their consent.
+  It is off until the site switches it on.
+- `client.paymentMethods.list()` has the linked methods, whether each can be
+  charged now, why not and from when, and the limits on charges. `unlink(id)`
+  stops charges at once.
+- `deposits.initiate()` takes `payment_method_id` to charge a linked method, and
+  the deposit has the same field. No page opens. After a lost connection repeat
+  the request with the same key. The README has the flow and lists the errors.
+- Consents `payment_method_linking` and `recurring_charges`, exported as
+  `PAYMENT_METHOD_CONSENT` and `RECURRING_CHARGES_CONSENT`. Withdrawing one
+  unlinks the payment methods linked under it.
 
 ### Changed
 

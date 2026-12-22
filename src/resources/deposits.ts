@@ -213,6 +213,11 @@ export interface Deposit {
    * `deposits.switch(id)`. Absent otherwise. Needs platform 0.10.0.
    */
   can_switch?: boolean;
+  /**
+   * The linked payment method it was charged from. Absent for a payment the
+   * user made themself. Needs platform 0.10.0.
+   */
+  payment_method_id?: string | null;
   failure_reason: string | null;
   /** Final settled amount once confirmed (may differ from `amount` on FX). */
   confirmed_amount: string | null;
@@ -359,6 +364,21 @@ export interface InitiateDepositInput {
    * without is refused with 400 `promo_code_not_applicable`.
    */
   promo_code?: string;
+  /**
+   * Remember the account or card this top-up is paid from, to top up from it
+   * later in one click. Send `true` only when the user ticked the box
+   * themself: it is recorded as their consent. Offer it where `can_save` is
+   * true in the method's terms and name that option in `funder_slug`; the
+   * outcome is in `paymentMethods.list()`. Not together with
+   * `payment_method_id`. Needs platform 0.10.0.
+   */
+  save_payment_method?: boolean;
+  /**
+   * Charge a linked payment method, by its `id` in `paymentMethods.list()`,
+   * without sending the user to the bank. `method` has to be that method's;
+   * leave `funder_slug` out or send the method's own. Needs platform 0.10.0.
+   */
+  payment_method_id?: string;
   /** The visitor's analytics ids for the payment's server-side conversions.
    *  Leave out to send the ones this browser holds (see `analyticsIds`). */
   analytics_ids?: AnalyticsIds;
@@ -461,6 +481,20 @@ export class DepositsResource {
    * Pass the result to {@link depositPayment} to know what to show. A deposit
    * that comes back `pending` with neither link waits for its provider: keep
    * polling `get()` and don't start another one.
+   *
+   * With `save_payment_method`: 409 `linking_not_available` (pay without
+   * saving it).
+   *
+   * With `payment_method_id` there is nothing to show: the deposit comes back
+   * `confirmed`, `failed`, or `pending` until the provider answers. No answer
+   * (a network error or a 5xx) doesn't mean nothing was charged: repeat the
+   * same input with the same `idempotencyKey`, never with a new one. These
+   * refusals charge nothing: 402 `charge_limit`, `charge_daily_limit` · 404
+   * `payment_method_not_found` · 409 `payment_method_pending`,
+   * `payment_method_not_active`, `payment_method_blocked`,
+   * `payment_method_unavailable`, `charge_paused`, `charge_in_progress`,
+   * `charges_off`, `payments_on_hold` · 429 `charge_repeated` · 503
+   * `rate_unavailable`.
    */
   async initiate(input: InitiateDepositInput): Promise<Deposit> {
     const { idempotencyKey, issue_card, ...rest } = input;

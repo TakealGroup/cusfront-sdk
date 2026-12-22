@@ -50,6 +50,12 @@ export interface MethodTerms {
   required_level: string | null;
   /** `required_level` is set and the user doesn't hold it yet. */
   verification_needed: boolean;
+  /**
+   * Whether the account or card can be remembered with a top-up this way:
+   * offer the choice and send `save_payment_method` with `deposits.initiate`.
+   * Platforms before 0.10.0 leave it out.
+   */
+  can_save?: boolean;
 }
 
 /** One way to top up. */

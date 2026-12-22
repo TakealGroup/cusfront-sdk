@@ -619,6 +619,206 @@ the amount). 503 `connector_incompatible` means this way to top up takes no
 new payments right now and nothing was charged: read
 `fundingOptions.list()` again and offer what is there.
 
+## Topping up in one click
+
+The user can link the bank account or card they pay from, and later top up
+from it without going to the bank. It needs platform 0.10.0 and is off until
+the site switches it on.
+
+### Linking with a top-up
+
+A method is linked together with an ordinary top-up. Offer it where the
+method's terms have `can_save`:
+
+```ts
+const options = await client.fundingOptions.list();
+const funder = options.find((o) => o.methods.includes("sbp"))!;
+const sbp = funder.method_terms.find((m) => m.method === "sbp")!;
+if (sbp.can_save) showSaveCheckbox({ checked: false });
+
+const deposit = await client.deposits.initiate({
+  amount: quote.source_amount,
+  currency: "RUB",
+  method: "sbp",
+  funder_slug: funder.slug,
+  quote_id: quote.id,
+  save_payment_method: saveCheckbox.checked, // what the user did, never a constant
+  idempotencyKey: crypto.randomUUID(),
+});
+showPayment(deposit);
+```
+
+The tick is the user's consent to linking (`payment_method_linking`) and is
+recorded as such. Never tick the box in advance, and don't remember it from
+the last time. Put the text of the consent next to it:
+`client.consents.text(PAYMENT_METHOD_CONSENT)` has the documents, when the site
+has published them. The constant comes from `@takeal/cusfront-sdk`.
+
+The user pays as usual, at the bank or on the provider's page. The payment and
+the link end separately, so look the link up by its deposit:
+
+```ts
+const { payment_methods } = await client.paymentMethods.list();
+const linked = payment_methods.find((m) => m.deposit_id === deposit.id);
+// linked?.status: "pending" (not confirmed yet), "active" or "failed"
+```
+
+A confirmed payment with a `failed` link is still a good top-up. Say that the
+method was not saved and that the user can try again with the next one. A
+failed link stays on the list for a day. If the user asks for
+[another way to pay](#another-way-to-pay), the method may end up not linked.
+
+409 `linking_not_available` means the method can't be saved right now and no
+payment was opened. Offer to pay without saving it, with a new key.
+
+### Topping up from a linked method
+
+```ts
+const { one_click, max_amount, daily_limit, limits_currency, payment_methods } =
+  await client.paymentMethods.list();
+const usable = one_click ? payment_methods.filter((m) => m.kind === "one_click" && m.can_charge) : [];
+```
+
+Name a method by its `bank` and `last_digits`; either may be `null`. Show the
+limits: `max_amount` is for one charge and `daily_limit` for 24 hours over all
+the methods together. They are in `limits_currency`, which may not be the
+currency the user pays in, so let the API do the comparison. The limits of the
+way to pay apply too.
+
+The price is that of an ordinary top-up. Quote it with the method's
+`funder_slug`, show the amount and the method, and charge when the user presses
+the button:
+
+```ts
+import { isApiError, type Deposit, type InitiateDepositInput } from "@takeal/cusfront-sdk";
+
+// `picked` is the one of `usable` the user chose.
+const quote = await client.deposits.quote({
+  amount: "1000",
+  currency: "RUB",
+  connectorSlug: picked.funder_slug,
+  method: picked.method,
+});
+
+// When the user presses "Top up". Turn the button off until there is an answer.
+const input: InitiateDepositInput = {
+  amount: quote.source_amount,
+  currency: quote.source_currency,
+  method: picked.method,
+  quote_id: quote.id,
+  payment_method_id: picked.id,
+  idempotencyKey: crypto.randomUUID(),
+};
+watchCharge(await charge(input));
+
+async function charge(input: InitiateDepositInput) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await client.deposits.initiate(input);
+    } catch (e) {
+      // Below 500 the platform has answered: see the table below.
+      if ((isApiError(e) && e.status < 500) || attempt === 5) throw e;
+      await new Promise((done) => setTimeout(done, 2000));
+    }
+  }
+}
+```
+
+A top-up in the currency it credits needs no quote: leave `quote_id` out.
+
+If the connection is lost, the money may have been charged all the same.
+Repeat the request with the same input and the same key, as `charge` does: a
+charge already made comes back as it is, and a second one isn't made. Never
+make a new key for a repeat. If the retries run out, say that you don't know
+yet how it ended, keep `input` (in `sessionStorage`, so a reload doesn't lose
+it) and let the user try again with it. Do the same if a repeat finds the user
+signed out (401): sign them in and send the same `input`.
+
+No page opens and there is no code to scan. The deposit comes back `confirmed`,
+`failed`, or `pending` while the provider hasn't answered. Show that the
+payment is going through and poll:
+
+```ts
+async function watchCharge(deposit: Deposit) {
+  while (deposit.status === "pending") {
+    showProgress(deposit); // "Waiting for the bank"
+    await new Promise((done) => setTimeout(done, 2000));
+    deposit = await client.deposits.get(deposit.id).catch((e) => {
+      if (isApiError(e) && e.status < 500) throw e; // signed out, for example
+      return deposit; // no answer this time, ask again
+    });
+  }
+  if (deposit.status === "confirmed") return showDone(deposit);
+  showFailed(deposit); // deposit.failure_reason, and offer an ordinary top-up
+}
+```
+
+A charge can stay `pending` for a while. Let the user leave the screen, they
+get a notification of every charge that went through. Don't offer another
+charge from the same method meanwhile: it is refused with `charge_in_progress`.
+After a failed charge the method stays linked unless the bank has called the
+link off, so read the list again.
+
+Nothing was charged when a new charge is refused with one of these:
+
+| `e.code` | What happened | What to do |
+|---|---|---|
+| `charge_limit`, `charge_daily_limit` (402) | More than one charge may take, or than is left for 24 hours. | Show `e.message`, it has the figure, and offer an ordinary top-up. |
+| `charge_paused` (409) | Too soon after linking or after a change of the password or sign-in. | See [the pause](#the-pause). |
+| `charge_in_progress` (409) | The previous charge has no outcome yet. | Find that deposit in `deposits.list()` by `payment_method_id` and show it. |
+| `charge_repeated` (429) | The same amount was charged from this method less than half a minute ago. | Ask whether the user wants to top up again. If so, wait half a minute. |
+| `payment_method_pending` (409) | The link isn't confirmed yet. | Try again in a few minutes. |
+| `payment_method_blocked` (409) | The bank stopped charges from it for a while. | Say until when (`available_from`) and offer an ordinary top-up. |
+| `payment_method_unavailable` (409) | It can't be charged right now. | Offer an ordinary top-up. |
+| `payment_method_not_active` (409), `payment_method_not_found` (404) | It isn't linked any more. | Read the list again and offer to link it with the next top-up. |
+| `charges_off` (409) | One-click top-ups are switched off. | Hide them. Keep the list, so the user can unlink. |
+| `payments_on_hold` (409) | The account's payments wait for support. | Show `e.message` and point to support. |
+| `rate_unavailable` (503) | The amount can't be checked against the limits now. | Try again in a few minutes. |
+
+The refusals of an ordinary top-up apply as well, `deposit_limit` and an
+expired quote among them.
+
+### The pause
+
+For the user's safety nothing is charged for a while after a method was linked,
+and after the password, the e-mail address, a linked sign-in or the second
+factor changed. The site sets how long, a day by default. The method is on the
+list with `can_charge: false`, `unavailable_reason: "charge_paused"` and the
+end of the pause in `available_from`:
+
+```ts
+if (method.unavailable_reason === "charge_paused") {
+  showNote(`You can top up from it after ${formatTime(method.available_from!)}`);
+}
+```
+
+Say it right after linking, and offer an ordinary top-up meanwhile. After a
+password change the pause covers every linked method.
+
+### Unlinking, and linking again
+
+Give each method an "Unlink" button, also when `one_click` is `false`:
+
+```ts
+await client.paymentMethods.unlink(method.id);
+```
+
+Nothing is charged from it from that moment. A top-up already charged goes on
+as usual. Unlinking the last method withdraws the consent to linking too, and
+the next linking asks for it again. It works the other way round as well:
+`client.consents.set(PAYMENT_METHOD_CONSENT, false)` unlinks all of them.
+
+A link can have a term, `expires_at`. With `expires_soon` it ends within two
+weeks: offer to link the method again with the next top-up, with the box
+unticked as before. That makes a new entry with a pause of its own. The old one
+works until its term ends, so unlink it once the new one has `can_charge`.
+
+### Ordering a card
+
+`client.cards.order()` and an order made with the sign-in don't take a linked
+method and don't link one: the user pays for the card at the bank. Don't show
+linked methods or the box on that form.
+
 ## Paying a shop's QR code
 
 The user scans a shop's payment code, sees what it costs with all the fees,
@@ -1598,6 +1798,10 @@ if (user.has_password) {
 }
 ```
 
+Changing or setting the password pauses
+[one-click top-ups](#the-pause) for a while, so say it on the form of a user
+with linked payment methods.
+
 Signing in with a code keeps working after a password is set. Errors to
 handle: `weak_password` (400, fix the password, the code still works),
 `invalid_code` (401), `resend_too_soon` and `too_many_requests` (429), `email_required` (409, a
@@ -1642,9 +1846,14 @@ await client.consents.setCookies({ analytics: false });
 `terms` covers the offer, the tariffs and the privacy policy. A deployment
 can refuse a sign-up without `terms` and `personal_data`
 (400 `consents_required`). Only `marketing`, `cookies_analytics`,
-`holder_data_transfer`, `dispute_documents_transfer`, `identity_verification`
-and `biometric_processing` can be withdrawn later; the required ones go with
-the account.
+`holder_data_transfer`, `dispute_documents_transfer`, `identity_verification`,
+`biometric_processing`, `payment_method_linking` and `recurring_charges` can be
+withdrawn later; the required ones go with the account.
+
+`payment_method_linking` is given by the box on the top-up form (see
+[Topping up in one click](#topping-up-in-one-click)). `recurring_charges` is a
+separate consent, to charges by a subscription. Withdrawing either unlinks at
+once the payment methods linked under it and leaves the others alone.
 
 #### What reaches the card issuer
 
@@ -2304,6 +2513,7 @@ Available now:
 - `@takeal/cusfront-sdk` — `createClient` + types.
 - `@takeal/cusfront-sdk/auth` — auth-only entry.
 - `@takeal/cusfront-sdk/deposits` — `DepositsResource` (money IN via a funder connector) and `depositPayment` (see [Showing the payment](#showing-the-payment)).
+- `@takeal/cusfront-sdk/payment-methods` — `PaymentMethodsResource` (linked bank accounts and cards; see [Topping up in one click](#topping-up-in-one-click)).
 - `@takeal/cusfront-sdk/payouts` — `PayoutsResource` (payments from the balance), `costIncreasedQuote` (see [Paying a shop's QR code](#paying-a-shops-qr-code)) and `invalidRecipientFields` (see [Sending money to a wallet or a bank account](#sending-money-to-a-wallet-or-a-bank-account)).
 - `@takeal/cusfront-sdk/funding-options` — `FundingOptionsResource` (the ways to top up; see [Topping up a card directly](#topping-up-a-card-directly)).
 - `@takeal/cusfront-sdk/cards` — `CardsResource` (cards backed by the wallet balance).

@@ -28,6 +28,7 @@ import {
   type PayoutRecipient,
   type PayoutRecipientField,
 } from "./payouts.js";
+import { PaymentMethodsResource, type PaymentMethodList } from "./payment-methods.js";
 import { BalanceResource, type Balance } from "./balance.js";
 import { BonusResource, type BonusPreview, type BonusWallet } from "./bonus.js";
 import { DebtResource, type Debt } from "./debt.js";
@@ -54,6 +55,8 @@ import {
   ConsentsResource,
   DISPUTE_DOCUMENTS_CONSENT,
   HOLDER_DATA_CONSENT,
+  PAYMENT_METHOD_CONSENT,
+  RECURRING_CHARGES_CONSENT,
   VERIFICATION_CONSENT,
 } from "./consents.js";
 import { ReceiptsResource } from "./receipts.js";
@@ -1310,6 +1313,7 @@ describe("FundingOptionsResource", () => {
             daily_limit_per_user: "300000",
             required_level: "full",
             verification_needed: true,
+            can_save: true,
           },
         ],
       },
@@ -1323,6 +1327,7 @@ describe("FundingOptionsResource", () => {
     expect(sbp?.source_currency).toBe("RUB");
     expect(sbp?.fee_kind).toBe("markup");
     expect(sbp?.daily_limit_per_user).toBe("300000");
+    expect(sbp?.can_save).toBe(true);
   });
 });
 
@@ -2819,6 +2824,17 @@ describe("ConsentsResource", () => {
     expect(captured.every((c) => c.url === "https://api.test/v1/me/consents")).toBe(true);
   });
 
+  it("withdraws the consents linked payment methods stand on", async () => {
+    const { captured, http } = rig({ consents: [] });
+    const consents = new ConsentsResource(http);
+    await consents.set(PAYMENT_METHOD_CONSENT, false);
+    await consents.set(RECURRING_CHARGES_CONSENT, false);
+    expect(captured.map(bodyOf)).toEqual([
+      { kind: "payment_method_linking", given: false },
+      { kind: "recurring_charges", given: false },
+    ]);
+  });
+
   it("the identity check consents: text, plain consent, code, signature", async () => {
     const { captured, http } = rig({ consents: [] });
     const consents = new ConsentsResource(http);
@@ -3007,6 +3023,103 @@ describe("SupportResource", () => {
       status: 404,
       code: "not_found",
     });
+  });
+});
+
+describe("PaymentMethodsResource", () => {
+  const LIST: PaymentMethodList = {
+    one_click: true,
+    max_amount: "100",
+    daily_limit: null,
+    limits_currency: "USD",
+    payment_methods: [
+      {
+        id: "pm_1",
+        kind: "one_click",
+        method: "sbp",
+        status: "active",
+        bank: "Example Bank",
+        last_digits: "4567",
+        funder_slug: "sbp-main",
+        can_charge: false,
+        unavailable_reason: "charge_paused",
+        available_from: "2026-12-24T10:00:00Z",
+        expires_at: null,
+        expires_soon: false,
+        deposit_id: "dep_1",
+        linked_at: "2026-12-23T10:00:00Z",
+        created_at: "2026-12-23T09:58:00Z",
+      },
+    ],
+  };
+
+  it("list GETs /me/payment-methods", async () => {
+    const { captured, http } = rig(LIST);
+    expect(await new PaymentMethodsResource(http).list()).toEqual(LIST);
+    expect(captured[0]!.url).toBe("https://api.test/v1/me/payment-methods");
+    expect(captured[0]!.init.method).toBe("GET");
+  });
+
+  it("unlink DELETEs /me/payment-methods/{id} and takes an empty answer", async () => {
+    const captured: Captured[] = [];
+    const fake: FetchLike = async (url, init) => {
+      captured.push({ url: String(url), init: init ?? {} });
+      return new Response(null, { status: 204 });
+    };
+    const http = new HttpClient("https://api.test", inMemoryStore(), fake);
+    expect(await new PaymentMethodsResource(http).unlink("pm 1")).toBeUndefined();
+    expect(captured[0]!.url).toBe("https://api.test/v1/me/payment-methods/pm%201");
+    expect(captured[0]!.init.method).toBe("DELETE");
+  });
+
+  it("a top-up can link the method it is paid by", async () => {
+    const { captured, http } = rig(DEPOSIT, 201);
+    await new DepositsResource(http).initiate({
+      amount: "1000",
+      currency: "RUB",
+      method: "sbp",
+      funder_slug: "sbp-main",
+      quote_id: "q1",
+      save_payment_method: true,
+      idempotencyKey: "idem-link",
+    });
+    expect(bodyOf(captured[0]!)).toEqual({
+      amount: "1000",
+      currency: "RUB",
+      method: "sbp",
+      funder_slug: "sbp-main",
+      quote_id: "q1",
+      save_payment_method: true,
+    });
+  });
+
+  it("a charge names the method, and while it is pending there is nothing to show", async () => {
+    const charged: Deposit = {
+      ...DEPOSIT,
+      method: "sbp",
+      status: "pending",
+      redirect_url: null,
+      payment_method_id: "pm_1",
+    };
+    const { captured, http } = rig(charged, 201);
+    const out = await new DepositsResource(http).initiate({
+      amount: "1000",
+      currency: "RUB",
+      method: "sbp",
+      quote_id: "q1",
+      payment_method_id: "pm_1",
+      idempotencyKey: "idem-charge",
+    });
+    expect(headersOf(captured[0]!)["Idempotency-Key"]).toBe("idem-charge");
+    expect(bodyOf(captured[0]!)).toEqual({
+      amount: "1000",
+      currency: "RUB",
+      method: "sbp",
+      quote_id: "q1",
+      payment_method_id: "pm_1",
+    });
+    expect(out.payment_method_id).toBe("pm_1");
+    expect(depositPayment(out)).toEqual({ kind: "waiting" });
   });
 });
 

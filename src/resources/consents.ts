@@ -33,9 +33,16 @@ import { anonymousKey, forgetAnalyticsIds } from "./attribution.js";
  *   signed with a code from an e-mail: {@link ConsentsResource.requestCode},
  *   then {@link ConsentsResource.signBiometrics}.
  *
- * Both count for the text the user saw; when the tenant publishes a new
+ * Both of these count for the text the user saw; when the tenant publishes a new
  * version, they are asked again. {@link ConsentsResource.text} gives the
  * text and says whether the user still has to agree.
+ *
+ * Two of them stand under linked payment methods, and withdrawing one unlinks
+ * at once every method linked under it:
+ *
+ * - `payment_method_linking`: top-ups from a linked method without going to
+ *   the bank. It is given by `save_payment_method` of `deposits.initiate`.
+ * - `recurring_charges`: charges by a subscription.
  */
 
 /** The user's real personal details go to the card issuer. */
@@ -47,6 +54,11 @@ export const VERIFICATION_CONSENT = "identity_verification";
 /** The user agrees to the processing of biometric data in a check that looks
  *  at the face. Signed with a code. */
 export const BIOMETRIC_CONSENT = "biometric_processing";
+/** The user agrees to link a payment method and top up from it without going
+ *  to the bank. */
+export const PAYMENT_METHOD_CONSENT = "payment_method_linking";
+/** The user agrees to charges by a subscription from a linked payment method. */
+export const RECURRING_CHARGES_CONSENT = "recurring_charges";
 
 /** `terms` covers the offer, the tariffs and the privacy policy together. */
 export type ConsentKind =
@@ -58,6 +70,8 @@ export type ConsentKind =
   | typeof DISPUTE_DOCUMENTS_CONSENT
   | typeof VERIFICATION_CONSENT
   | typeof BIOMETRIC_CONSENT
+  | typeof PAYMENT_METHOD_CONSENT
+  | typeof RECURRING_CHARGES_CONSENT
   // Kinds added later still type-check.
   | (string & {});
 
@@ -190,11 +204,14 @@ export class ConsentsResource {
 
   /**
    * Give (`true`) or withdraw (`false`) an optional consent: `marketing`,
-   * `cookies_analytics`, `holder_data_transfer` or
-   * `dispute_documents_transfer`. Withdrawing `marketing` turns advertising
+   * `cookies_analytics`, `holder_data_transfer`,
+   * `dispute_documents_transfer`, `payment_method_linking` or
+   * `recurring_charges`. Withdrawing `marketing` turns advertising
    * off in every channel at once; giving it turns on advertising by e-mail.
    * Withdrawing `holder_data_transfer` leaves the user's cards alone and
-   * stops new cards whose product has `holder_data_required`. A call that
+   * stops new cards whose product has `holder_data_required`. Withdrawing
+   * `payment_method_linking` or `recurring_charges` unlinks the payment
+   * methods linked under it; giving it again doesn't link them back. A call that
    * changes nothing records nothing, unless it names a card.
    *
    * The third argument is the channel, or {@link ConsentOptions} with the
