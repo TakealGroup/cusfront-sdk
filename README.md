@@ -876,6 +876,24 @@ person closes the card with a refund (see the next section). The card itself
 can still be topped up the usual ways. On platforms before 0.9.12 the field is
 missing: treat that as `false`.
 
+## Cards an organization gave
+
+A user may hold a card an organization ordered for them. It has
+`card.organization_tops_up` set to `true`: only the organization puts money on
+it. The card is in `client.cards.list()` and pays like any other, but don't
+offer to top it up, and leave it out of the cards a top-up or a transfer can
+go to:
+
+```ts
+const destinations = cards.filter((c) => c.status === "active" && !c.organization_tops_up);
+```
+
+A top-up of such a card from the wallet, a transfer to it from another card and
+a deposit or a deposit quote with its `card_id` fail with 409
+`organization_tops_up` before anything moves, and `topUpTerms()` answers
+`available: false` with the reason. On platforms before 0.9.12 the field is
+missing: treat that as `false`.
+
 ## Closing a card with money on it
 
 `cards.terminate()` refuses a card that still holds money (409
@@ -1964,6 +1982,7 @@ Codes worth a wording of their own on the card screens:
 | `card_locked` (409) | Support holds the card, or the issuer froze it. | Only support can change this card. |
 | `wallet_not_supported` (409) | The card can't be added to a phone wallet. | Hide the "Add to wallet" button. |
 | `balance_on_close_only` (409) | The money on this card comes back only when it is closed, so it can't move to another card. Nothing was moved. | Close the card with a refund to get the money back. Leave such cards out of the sources of a top-up. |
+| `organization_tops_up` (409) | An organization gave the user this card, and only it puts money on it. Nothing was moved. | Hide the top-up button on this card and leave it out of the destinations of a transfer. |
 | `holder_data_consent_required` (409) | The card goes out with the user's real details and they have not agreed to that. | Show the consent screen, then order again with `holder_data_transfer`. |
 | `not_supported` (501) | This issuer cannot do that (take money back off a card, reveal, PIN). | Hide the control. |
 | `insufficient_funds` (402) | The wallet holds less than that. | Top up the wallet first. |

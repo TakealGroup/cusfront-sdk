@@ -343,6 +343,16 @@ export interface Card {
    * `false`.
    */
   balance_on_close_only?: boolean;
+  /**
+   * `true` when an organization gave the user this card: only the
+   * organization puts money on it. Don't offer to top it up, and leave it
+   * out of the cards a top-up or a transfer can go to:
+   * {@link CardsResource.topUp}, {@link CardsResource.transfer} to it and a
+   * deposit with its `card_id` fail with 409 `organization_tops_up` before
+   * any money moves. The card itself pays as usual. Absent from platforms
+   * before 0.9.12: treat it as `false`.
+   */
+  organization_tops_up?: boolean;
   created_at: string;
   updated_at: string;
   /** Only on the result of `create`, when bonuses paid part of the price. */
@@ -1187,8 +1197,10 @@ export class CardsResource {
    * to the card, its new balance and the wallet balance, so no second call
    * is needed. Errors carry a sentence the user can read: 400 outside the
    * floor or cap · 402 not enough in the wallet · 404 not the caller's card ·
-   * 409 card frozen, closed or still being issued · 501 provider can't top
-   * up · 502/503 provider declined or unreachable (wallet untouched).
+   * 409 card frozen, closed or still being issued · 409
+   * `organization_tops_up` only the organization that gave the card tops it
+   * up (see `card.organization_tops_up`) · 501 provider can't top up ·
+   * 502/503 provider declined or unreachable (wallet untouched).
    */
   async topUp(id: string, input: TopUpInput): Promise<TopUpResult> {
     const { idempotencyKey, amount } = input;
@@ -1210,6 +1222,8 @@ export class CardsResource {
    * or still being issued, or the key was reused with a different body ·
    * 409 `balance_on_close_only` the source card gives its money back only
    * when it is closed (see `card.balance_on_close_only`) ·
+   * 409 `organization_tops_up` the destination is a card only the
+   * organization that gave it tops up ·
    * 501/502/503 the provider cannot or will not move it.
    */
   async transfer(fromCardId: string, input: TransferInput): Promise<TransferResult> {
