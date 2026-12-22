@@ -803,6 +803,8 @@ payment has `failed`, tell the user two things. The reason is in
 | `unavailable` | The payment can't be made right now. Try later. |
 | `other`, or a code you don't know | The payment didn't go through. |
 
+A payment to a wallet or a bank account has [three more](#what-became-of-it).
+
 And where the money is now, in `money` and `from_card`:
 
 ```ts
@@ -819,6 +821,175 @@ The second case is the one users ask support about: the money came off the
 card, then the code expired or the shop's provider refused. It doesn't go back
 to the card by itself, so say where it is, and redraw both the balance and the
 card.
+
+## Sending money to a wallet or a bank account
+
+The user picks a wallet or a bank, fills in the recipient's details and the
+amount, sees the full price and who gets the money, confirms the recipient and
+pays from the balance. Needs platform 0.10.0, and the site has to switch it on,
+apart from payments by QR code.
+
+Paying, repeating after a lost connection and waiting for the outcome work as
+for a QR code, so this section covers only what differs. See
+[Confirm once](#4-confirm-once) and [Wait for the outcome](#5-wait-for-the-outcome).
+
+### Build the form from the declared fields
+
+```ts
+const { recipient } = await client.payouts.options();
+if (!recipient.available) hideTransfers();
+else if (recipient.verification_needed) goToVerification(recipient.required_level!);
+else showDestinations(recipient.destinations); // name, country, currency
+```
+
+Every destination declares its own `fields`, and they change with the provider,
+so don't hard-code a form. Draw them in the order they come:
+
+```ts
+import type { PayoutRecipientField } from "@takeal/cusfront-sdk";
+
+function inputFor(f: PayoutRecipientField): HTMLInputElement {
+  const input = document.createElement("input");
+  input.name = f.key;
+  input.required = f.required;
+  input.autocomplete = "off";
+  // Not type="number": an account number may start with zeros.
+  input.type = f.secret ? "password" : f.type === "phone" ? "tel" : "text";
+  if (f.type === "digits") input.inputMode = "numeric";
+  if (f.type === "email") input.inputMode = "email";
+  return input;
+}
+```
+
+`label` is in English. Keep your own wording for the keys you know and fall
+back to `label` for the rest. A `phone` is sent with its country code and
+nothing but digits after the plus: `+66812345678`.
+
+`invalidRecipientFields` checks the form before it is sent and returns the
+keys to correct:
+
+```ts
+import { invalidRecipientFields } from "@takeal/cusfront-sdk";
+
+const wrong = invalidRecipientFields(destination, values);
+if (wrong.length > 0) return markWrong(wrong);
+
+const quote = await client.payouts.quoteRecipient({
+  destination_code: destination.code,
+  fields: values, // only the keys of this destination
+  amount, // what the recipient gets, in destination.currency: "1500"
+});
+```
+
+It looks at required fields, lengths, types and `pattern`, which has to match
+the whole value. A pattern the browser can't read is left to the platform. The
+platform checks everything again and the provider may still refuse a detail:
+400 `invalid_recipient` names it in `(e.body as { field: string | null }).field`,
+null when it isn't known which. When the user switches to another destination,
+start with empty `values`, because a key it doesn't declare is refused too.
+
+Ask for a quote when the user sends the form, not as they type. The answer may
+carry a stranger's name, so the platform allows only a few dozen an hour.
+
+The details are somebody's personal data. Keep them in the memory of the open
+form only: not in `localStorage` or `sessionStorage`, not in the address, not in
+logs, error reports or analytics. A field with `secret: true` is stricter still.
+Hide it while it is typed, clear it once there is a quote, and never fill it in
+again for the user. The confirmation doesn't need any of the details, the
+platform keeps them with the quote. With `initAnalytics`, put the form and the
+confirmation inside `NO_CAPTURE_CLASS`.
+
+### Show who gets the money
+
+Before the Pay button, show the price as for a QR code (`total` with `fee`
+inside it, and `amount` in `currency`, what the recipient gets) and
+`quote.recipient`:
+
+- `name` is the wallet or the bank;
+- `recipient_name` is the person's name as the provider knows it, in full. Show
+  it large: it is how the user notices a mistyped number. It is somebody else's
+  text, so never put it in as HTML;
+- `details` is what the user filled in, masked. Show what they typed next to
+  it, except the secret fields, so they can read the number once more.
+
+`recipient_name` is null when the provider gives no name. Say that the name
+couldn't be checked and ask the user to look at the details again. Don't show
+the name they typed themselves as if it had been checked.
+
+### The confirmation
+
+The user has to say that this is the right recipient, in an action of its own
+such as an unticked checkbox. The platform refuses to pay without it (400
+`recipient_not_confirmed`) and keeps the time with the payment. The wording is
+yours, for example «I confirm this is my wallet» where people send money to
+themselves, or «I have checked the recipient». Ask your lawyers what it has to
+say.
+
+```ts
+const input: CreatePayoutInput = {
+  quote_id: quote.quote_id!,
+  total: quote.total!,
+  source: "balance",
+  recipient_confirmed: checkbox.checked, // what the user did, never a constant true
+  idempotencyKey: crypto.randomUUID(),
+};
+
+try {
+  watch(await confirm(input));
+} catch (e) {
+  const next = costIncreasedQuote(e); // reads recipient_changed too
+  if (next) {
+    checkbox.checked = false;
+    return showQuote(next, isApiError(e) && e.code === "recipient_changed");
+  }
+  showError(e);
+}
+```
+
+### When the recipient has changed
+
+409 `recipient_changed` means that the provider, asked again at the moment of
+payment, gave another name than the one in the quote, or gave a name where the
+quote had none. The number may have passed to somebody else, or the account's
+owner has renamed it. Nothing was charged. The new quote from
+`costIncreasedQuote(e)` has the new name in `recipient`, and its `total` may
+differ as well. Say that the name is different now, show it, untick the
+checkbox and let the user decide. Never confirm it for them. The new quote has
+its own `quote_id` and needs a new key.
+
+These codes are the ones a QR code doesn't have, or that mean something else
+here. The rest are in the table under [Confirm once](#4-confirm-once).
+
+| `e.code` | What happened | What to do |
+|---|---|---|
+| `invalid_recipient` (400) | A detail is missing or wrong. | Mark the field named in the body, or the whole form. |
+| `validation` (400) | The amount isn't a positive number, or has more digits after the point than the currency. | Ask for another amount. |
+| `recipient_not_confirmed` (400) | `recipient_confirmed` wasn't true. | Ask the user to confirm the recipient. |
+| `recipient_changed` (409) | The provider gives another name now. | Show the quote from `costIncreasedQuote(e)` and ask again. |
+| `recipient_not_found` (409) | There is no such wallet or account, or it can't take money. | Have the user check the details. |
+| `recipient_refused` (409) | The provider won't send money to this recipient. | Say so. Trying again won't help. |
+| `destination_not_available` (409) | This wallet or bank isn't served now. | Read `options()` again and offer what is there. |
+| `country_not_allowed` (409) | The site doesn't send money to this country. | Read `options()` again. |
+| `not_available` (409) | Payments to wallets and accounts are off. | Hide the form. |
+| `payout_in_progress` (409) | A payment to this recipient is still under way. | Find it in `list()` and show it. |
+| `quote_not_found` (404) | The quote is gone. | Ask for a new one from the form. |
+| `too_many_quotes` (429) | Too many recipients in an hour. | Try again later. |
+
+### What became of it
+
+The payment has `kind: "recipient"`, the recipient with everything masked, the
+name too, and `recipient_confirmed_at`. `merchant` has only the country. The
+money of a failed payment is back on the balance. Besides the codes of a QR
+payment, `failure_code` can be:
+
+| `failure_code` | What to say |
+|---|---|
+| `recipient_not_found` | There is no such wallet or account, or it can't take money. |
+| `invalid_recipient` | The wallet or the bank didn't accept the details. Check them and try again. |
+| `quote_expired` | The price stopped holding before the payment was made. Ask for a new one. |
+
+With `cost_increased` there is no code to scan again: send the user back to the
+form for a new price.
 
 ## Card details and PIN
 
@@ -1109,6 +1280,9 @@ Each entry reads the same way: `title`, `amount` (always positive) with
   what the shop got. If a card paid for some of it, that move is an entry of
   its own, `card_withdrawal`, with `direction: "internal"`. Don't count it as
   spending.
+- Money sent to a wallet or a bank account is `kind: "payout"` too, with the
+  same amounts. Its `merchant` is null, and the wallet or the bank is named in
+  `title`.
 - `pending` means the operation isn't finished yet.
 
 New kinds will be added. Show an entry of an unknown `kind` with its
@@ -2130,7 +2304,7 @@ Available now:
 - `@takeal/cusfront-sdk` — `createClient` + types.
 - `@takeal/cusfront-sdk/auth` — auth-only entry.
 - `@takeal/cusfront-sdk/deposits` — `DepositsResource` (money IN via a funder connector) and `depositPayment` (see [Showing the payment](#showing-the-payment)).
-- `@takeal/cusfront-sdk/payouts` — `PayoutsResource` (payments from the balance) and `costIncreasedQuote` (see [Paying a shop's QR code](#paying-a-shops-qr-code)).
+- `@takeal/cusfront-sdk/payouts` — `PayoutsResource` (payments from the balance), `costIncreasedQuote` (see [Paying a shop's QR code](#paying-a-shops-qr-code)) and `invalidRecipientFields` (see [Sending money to a wallet or a bank account](#sending-money-to-a-wallet-or-a-bank-account)).
 - `@takeal/cusfront-sdk/funding-options` — `FundingOptionsResource` (the ways to top up; see [Topping up a card directly](#topping-up-a-card-directly)).
 - `@takeal/cusfront-sdk/cards` — `CardsResource` (cards backed by the wallet balance).
 - `@takeal/cusfront-sdk/balance` — `BalanceResource` (per-currency wallet balance).

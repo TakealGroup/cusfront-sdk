@@ -35,7 +35,22 @@ need platform 0.10.0.
 - `costIncreasedQuote(error)` reads the new quote when the price went up
   before the payment was made. The README has the whole flow, with what to do
   after a lost connection.
-- History has the kinds `payout` (such a payment) and `card_withdrawal` (money
+- The user can send money from the balance to somebody's e-wallet or bank
+  account. `client.payouts.options().recipient` lists the wallets and banks
+  with the fields to ask for each, `quoteRecipient()` checks the details and
+  names the price and, when the provider gives it, the recipient's name.
+  `create()` needs `recipient_confirmed: true` for such a payment: the user
+  has to say that this is the right recipient. It is off until the site
+  switches it on.
+- `invalidRecipientFields(destination, values)` checks the filled form against
+  the declared fields before it is sent.
+- `costIncreasedQuote(error)` also reads the new quote of 409
+  `recipient_changed`: the provider now gives another name for the recipient,
+  and the user has to check it again. Nothing was charged.
+- `Payout` and `PayoutQuote` have `recipient`, and `Payout` has
+  `recipient_confirmed_at`. New failure codes: `quote_expired`,
+  `recipient_not_found`, `invalid_recipient`.
+- History has the kinds `payout` (either payment) and `card_withdrawal` (money
   moved from a card to the balance to pay with). Count only the first as
   spending.
 

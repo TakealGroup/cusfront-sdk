@@ -44,8 +44,9 @@ export type HistoryKind =
   /** Money that paid card fees owed. */
   | "debt_payment"
   /**
-   * A payment from the balance, to a shop by its QR code. `amount` is what
-   * left the balance, fees included, `counter_amount` what the shop got.
+   * A payment from the balance, to a shop by its QR code or to somebody's
+   * wallet or bank account. `amount` is what left the balance, fees included,
+   * `counter_amount` what the shop or the recipient got.
    * Sent by platforms from 0.10.0.
    */
   | "payout"
@@ -113,7 +114,7 @@ export interface HistoryItem {
   card: HistoryCard | null;
   /** The destination card of a transfer. */
   to_card: HistoryCard | null;
-  /** The shop, for a card payment or refund and for a `payout`. */
+  /** The shop, for a card payment or refund and for a `payout` by QR code. */
   merchant: { name: string | null; city: string | null; country: string | null } | null;
   /** On a declined payment: a stable code and the reason in plain words. */
   decline_reason: {

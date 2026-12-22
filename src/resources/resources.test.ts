@@ -20,9 +20,13 @@ import {
 import {
   PayoutsResource,
   costIncreasedQuote,
+  invalidRecipientFields,
   type Payout,
+  type PayoutDestination,
   type PayoutOptions,
   type PayoutQuote,
+  type PayoutRecipient,
+  type PayoutRecipientField,
 } from "./payouts.js";
 import { BalanceResource, type Balance } from "./balance.js";
 import { BonusResource, type BonusPreview, type BonusWallet } from "./bonus.js";
@@ -3011,6 +3015,7 @@ describe("PayoutsResource", () => {
   const PAYOUT_QUOTE: PayoutQuote = {
     quote_id: "q_1",
     merchant: MERCHANT,
+    recipient: null,
     amount_required: false,
     amount: "250000",
     currency: "VND",
@@ -3039,6 +3044,8 @@ describe("PayoutsResource", () => {
     kind: "qr",
     status: "funding",
     merchant: MERCHANT,
+    recipient: null,
+    recipient_confirmed_at: null,
     amount: "250000",
     currency: "VND",
     total: "10.54",
@@ -3052,6 +3059,35 @@ describe("PayoutsResource", () => {
     expires_at: null,
     created_at: "2026-12-22T00:00:00Z",
     finished_at: null,
+  };
+  const field = (over: Partial<PayoutRecipientField>): PayoutRecipientField => ({
+    key: "phone",
+    label: "Phone number",
+    type: "text",
+    required: true,
+    pattern: null,
+    min_length: null,
+    max_length: null,
+    secret: false,
+    ...over,
+  });
+  const WALLET: PayoutDestination = {
+    code: "th_mock_wallet",
+    name: "Mock Wallet",
+    kind: "ewallet",
+    country: "TH",
+    currency: "THB",
+    min_amount: "20",
+    max_amount: null,
+    limits_currency: "THB",
+    fields: [field({ type: "phone" }), field({ key: "note", required: false, max_length: 3 })],
+  };
+  const RECIPIENT: PayoutRecipient = {
+    code: "th_mock_wallet",
+    name: "Mock Wallet",
+    kind: "ewallet",
+    recipient_name: "Somchai Jaidee",
+    details: [{ key: "phone", label: "Phone number", value: "•••• 5678", secret: false }],
   };
   const CONFIRM = {
     quote_id: "q_1",
@@ -3074,6 +3110,17 @@ describe("PayoutsResource", () => {
         required_level: null,
         verification_needed: false,
       },
+      recipient: {
+        available: true,
+        destinations: [WALLET],
+        sources: ["balance"],
+        max_amount: null,
+        daily_limit: "500",
+        monthly_limit: null,
+        limits_currency: "USD",
+        required_level: null,
+        verification_needed: false,
+      },
     };
     const { captured, http } = rig(options);
     expect(await new PayoutsResource(http).options()).toEqual(options);
@@ -3089,6 +3136,67 @@ describe("PayoutsResource", () => {
     expect(captured[0]!.init.method).toBe("POST");
     expect(bodyOf(captured[0]!)).toEqual({ payload: " 000201 " });
     expect(bodyOf(captured[1]!)).toEqual({ payload: "000201", amount: "250000", currency: "VND" });
+  });
+
+  it("quoteRecipient POSTs the recipient's details and names the wrong one", async () => {
+    const quote: PayoutQuote = { ...PAYOUT_QUOTE, recipient: RECIPIENT };
+    const input = {
+      destination_code: "th_mock_wallet",
+      fields: { phone: "+66812345678" },
+      amount: "1500",
+    };
+    const { captured, http } = rig(quote);
+    expect(await new PayoutsResource(http).quoteRecipient(input)).toEqual(quote);
+    expect(captured[0]!.url).toBe("https://api.test/v1/me/payouts/recipient/quote");
+    expect(captured[0]!.init.method).toBe("POST");
+    expect(bodyOf(captured[0]!)).toEqual(input);
+
+    const refusal = { code: "invalid_recipient", message: "x", field: "phone" };
+    const e = await new PayoutsResource(rig(refusal, 400).http)
+      .quoteRecipient(input)
+      .catch((e: unknown) => e);
+    expect(isApiError(e) && [e.code, e.body]).toEqual(["invalid_recipient", refusal]);
+  });
+
+  it("invalidRecipientFields lists what is missing or doesn't fit", () => {
+    const wrong = (values: Record<string, string>) => invalidRecipientFields(WALLET, values);
+    expect(wrong({ phone: " +66812345678 " })).toEqual([]);
+    expect(wrong({ phone: "+66812345678", note: "ตาล" })).toEqual([]);
+    expect(wrong({ phone: "  ", note: "long" })).toEqual(["phone", "note"]);
+    expect(wrong({ phone: "0812345678" })).toEqual(["phone"]);
+
+    const fits = (over: Partial<PayoutRecipientField>, value: string) =>
+      invalidRecipientFields({ fields: [field(over)] }, { phone: value }).length === 0;
+    expect(fits({ type: "digits" }, "0012")).toBe(true);
+    expect(fits({ type: "digits" }, "12a")).toBe(false);
+    expect(fits({ type: "email" }, "a@example.com")).toBe(true);
+    expect(fits({ type: "email" }, "a@example")).toBe(false);
+    expect(fits({ type: "something_new" }, "x")).toBe(true);
+    expect(fits({ min_length: 3 }, "ab")).toBe(false);
+    // The whole value, alternatives included.
+    expect(fits({ pattern: "[0-9]{10}|[0-9]{12}" }, "0123456789")).toBe(true);
+    expect(fits({ pattern: "[0-9]{10}|[0-9]{12}" }, "01234567890")).toBe(false);
+    // Not readable here, so it is left to the platform.
+    expect(fits({ pattern: "(?P<a>[0-9]+)" }, "abc")).toBe(true);
+    expect(fits({ pattern: "a)|(b" }, "c")).toBe(true);
+  });
+
+  it("create sends recipient_confirmed in the body", async () => {
+    const paid: Payout = {
+      ...PAYOUT,
+      kind: "recipient",
+      recipient: { ...RECIPIENT, recipient_name: "S••• J•••" },
+      recipient_confirmed_at: "2026-12-22T00:00:00Z",
+    };
+    const { captured, http } = rig(paid, 201);
+    const input = { ...CONFIRM, source: "balance", card_id: undefined, recipient_confirmed: true };
+    expect(await new PayoutsResource(http).create(input)).toEqual(paid);
+    expect(bodyOf(captured[0]!)).toEqual({
+      quote_id: "q_1",
+      total: "10.54",
+      source: "balance",
+      recipient_confirmed: true,
+    });
   });
 
   it("create POSTs /me/payouts with the Idempotency-Key in the header only", async () => {
@@ -3112,6 +3220,12 @@ describe("PayoutsResource", () => {
     expect(
       costIncreasedQuote(await thrownBy({ code: "cost_increased", message: "x", quote: next })),
     ).toEqual(next);
+    const renamed = { ...next, recipient: RECIPIENT };
+    expect(
+      costIncreasedQuote(
+        await thrownBy({ code: "recipient_changed", message: "x", quote: renamed }),
+      ),
+    ).toEqual(renamed);
     const mismatch = await thrownBy({ code: "total_mismatch", message: "x" });
     expect(isApiError(mismatch) && mismatch.code).toBe("total_mismatch");
     expect(costIncreasedQuote(mismatch)).toBeUndefined();

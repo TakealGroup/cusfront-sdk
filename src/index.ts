@@ -19,7 +19,7 @@ import { CardsResource } from "./resources/cards.js";
 export { revealState, priceChangedQuote } from "./resources/cards.js";
 export { depositPayment } from "./resources/deposits.js";
 import { PayoutsResource } from "./resources/payouts.js";
-export { costIncreasedQuote } from "./resources/payouts.js";
+export { costIncreasedQuote, invalidRecipientFields } from "./resources/payouts.js";
 import { BalanceResource } from "./resources/balance.js";
 import { BonusResource } from "./resources/bonus.js";
 import { DebtResource } from "./resources/debt.js";
@@ -111,6 +111,7 @@ export type {
   ListPayoutsParams,
   Payout,
   PayoutCountry,
+  PayoutDestination,
   PayoutFailureCode,
   PayoutKind,
   PayoutMerchant,
@@ -119,9 +120,13 @@ export type {
   PayoutQrOptions,
   PayoutQuote,
   PayoutQuoteSource,
+  PayoutRecipient,
+  PayoutRecipientField,
+  PayoutRecipientOptions,
   PayoutSource,
   PayoutStatus,
   QuoteQrInput,
+  QuoteRecipientInput,
 } from "./resources/payouts.js";
 export type {
   DepositTarget,
@@ -429,7 +434,7 @@ export interface CusfrontClient {
   readonly auth: AuthResource;
   /** Deposits (money IN via a funder connector, to the wallet or straight onto a card): initiate, get, switch, list, refund. */
   readonly deposits: DepositsResource;
-  /** Payments from the balance: a shop's QR code. Quote, confirm once, poll. */
+  /** Payments from the balance: a shop's QR code, or money to a wallet or a bank account. Quote, confirm once, poll. */
   readonly payouts: PayoutsResource;
   /** The ways to top up: each funding connector or route, where its top-ups land and the methods it takes. */
   readonly fundingOptions: FundingOptionsResource;
