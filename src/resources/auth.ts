@@ -158,7 +158,10 @@ export interface TotpSetupEmailRequired {
  *  `confirmTotpSetupEmail`, `resendTotpSetupEmail`):
  *  - `email_required` (409): the account has no e-mail address; an
  *    administrator has to add one;
- *  - `too_many_requests` (429): five codes went out in the last hour;
+ *  - `too_many_requests` (429): too many codes went out, the message says when to
+ *    try again;
+ *  - `resend_too_soon` (429, platform 0.9.12): the last code went out moments
+ *    ago, and the wait grows with every code asked for;
  *  - `delivery_failed` (503): the code could not be sent, try again;
  *  - `invalid_code` (401): wrong, expired, used or replaced code;
  *  - `sign_in_again` (409): the account changed while the code was on its
@@ -167,6 +170,7 @@ export interface TotpSetupEmailRequired {
 export type TotpSetupEmailErrorCode =
   | "email_required"
   | "too_many_requests"
+  | "resend_too_soon"
   | "delivery_failed"
   | "invalid_code"
   | "sign_in_again"
@@ -602,8 +606,8 @@ export class AuthResource {
    *  Errors: 409 `password_exists` (use {@link changePassword}),
    *  `email_required` (a Telegram account with no address yet: attach one
    *  with {@link requestEmailChange} first), `email_not_proven` (sign in
-   *  with an e-mail code first); 429 `too_many_requests` (five codes an
-   *  hour); 503 `delivery_failed`. Platform 0.8.2 and newer. */
+   *  with an e-mail code first); 429 `resend_too_soon` /
+   *  `too_many_requests` (the message says when to try again); 503 `delivery_failed`. Platform 0.8.2 and newer. */
   async requestPasswordSetup(): Promise<PasswordSetupRequested> {
     return this.http.post<PasswordSetupRequested>("/auth/password/setup", {});
   }
@@ -718,8 +722,8 @@ export class AuthResource {
 
   /** Step one of an email change: a six-digit code goes to the new address
    *  and works for 5 minutes. Nothing changes yet.
-   *  Errors: 400 `same_email`, 409 address taken, 429 `too_many_requests`
-   *  (five codes an hour). */
+   *  Errors: 400 `same_email`, 409 address taken, 429 `resend_too_soon` /
+   *  `too_many_requests` (the message says when to try again). */
   async requestEmailChange(input: { email: string }): Promise<EmailChangeRequested> {
     return this.http.post<EmailChangeRequested>("/me/email/change", {
       body: { email: input.email },

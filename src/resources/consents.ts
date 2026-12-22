@@ -255,13 +255,13 @@ export class ConsentsResource {
 
   /**
    * Send a code for signing a consent to the account's e-mail address. Only
-   * `biometric_processing` is signed this way. The code works for 5 minutes,
-   * five codes an hour.
+   * `biometric_processing` is signed this way. The code works for 5 minutes.
    *
    * Errors: 409 `consent_text_missing` (the tenant hasn't published the
    * text), 409 `email_required` (no address on the account yet),
    * 409 `email_not_proven` (the user has to sign in once with a code sent to
-   * it), 429 `too_many_requests`, 503 `delivery_failed`.
+   * it), 429 `resend_too_soon` / `too_many_requests` (the message says when to try
+   * again), 503 `delivery_failed`.
    */
   async requestCode(kind: ConsentKind = BIOMETRIC_CONSENT): Promise<ConsentCode> {
     return this.http.post<ConsentCode>("/me/consents/code", { body: { kind } });

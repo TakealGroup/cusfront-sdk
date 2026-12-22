@@ -1100,7 +1100,7 @@ if (user.has_password) {
 
 Signing in with a code keeps working after a password is set. Errors to
 handle: `weak_password` (400, fix the password, the code still works),
-`invalid_code` (401), `too_many_requests` (429), `email_required` (409, a
+`invalid_code` (401), `resend_too_soon` and `too_many_requests` (429), `email_required` (409, a
 Telegram account adds an address first), `email_not_proven` (409, sign in
 with a code first).
 
