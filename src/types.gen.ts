@@ -4369,6 +4369,7 @@ export type paths = {
          *     sold after its issuer had closed it means its price won't be returned.
          *     Closing one about a second payment of a deposit means it was settled some
          *     other way: it can't be sent back or credited from here after that.
+         *     The same goes for a merchant's payment nobody was credited for.
          */
         post: operations["resolve_compensation"];
         delete?: never;
@@ -7686,6 +7687,64 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/payments/{id}/attempts/{attempt_id}/refund": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send back a payment the merchant was not credited for
+         * @description For an attempt whose `status` is `paid_again`: the provider was paid after
+         *     another one had been, or after the payment had ended. The money goes back to
+         *     the payer whole, through the provider it came by. The merchant's balance is
+         *     not touched and the merchant is not told.
+         *
+         *     When the provider answers later, `refund_status` stays `pending`; sending
+         *     the same request again repeats the same refund and never makes another one.
+         *     When the provider refuses, `refund_status` is `failed` and you can try
+         *     again. If you settle the payment outside the platform, close its item in
+         *     Failed tasks with a note instead. Audited.
+         */
+        post: operations["admin_refund_second_payment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/payments/{id}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * End a payment its provider is silent about
+         * @description For a merchant's payment with `can_be_ended`: the provider got it, its
+         *     answer was lost, and asking again has brought nothing. Check with the
+         *     provider first, then say how the payment ended.
+         *
+         *     `paid` credits the merchant with the whole amount and sends it
+         *     `payment.succeeded`. `not_paid` fails the payment and sends
+         *     `payment.failed`; no other provider is asked. The payment's item in Failed
+         *     tasks closes. This can't be undone. If the provider answers later and says
+         *     otherwise, nothing moves and operators get an item about it. It takes a
+         *     person signed in to the console. Audited.
+         */
+        post: operations["end_payment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/payouts": {
         parameters: {
             query?: never;
@@ -8277,8 +8336,11 @@ export type paths = {
          *     the cycle to `posted`. The net is the gross minus the fee, minus the
          *     merchant's refunds that no earlier cycle took off, minus the chargebacks
          *     it holds back. Won disputes that an earlier cycle held back are paid back
-         *     here. No money is moved: the operator pays the merchant and then calls
-         *     mark-completed. Audited.
+         *     here. The net and the fee leave the merchant's available balance at once
+         *     and wait as a payout on its way until the cycle is completed or failed.
+         *     Without a payout service the operator pays the merchant and then calls
+         *     mark-completed. If the close fails half-way and the cycle is `freezing`
+         *     with no `outband_slug`, send the same request again. Audited.
          */
         post: operations["close_cycle"];
         delete?: never;
@@ -8299,7 +8361,7 @@ export type paths = {
         /**
          * Mark a settlement cycle completed
          * @description Records that the merchant has been paid and moves the cycle to
-         *     `completed`. A `posted` cycle can be completed, and so can a `freezing`
+         *     `completed`: the payout leaves the books and the fee becomes revenue. A `posted` cycle can be completed, and so can a `freezing`
          *     one that names its `outband_slug`: its payout was sent to the payout
          *     service and the answer never came. Audited.
          */
@@ -8322,7 +8384,8 @@ export type paths = {
         /**
          * Mark a settlement cycle failed
          * @description Ends the cycle as `failed` with a reason, for example when the payout
-         *     could not be made. A new cycle can then be opened for the merchant, and it
+         *     could not be made. The payout and the fee go back to the merchant's
+         *     available balance. A new cycle can then be opened for the merchant, and it
          *     pays the same payments again. If `failure_reason` asks you to check the
          *     payout, make sure the money did not leave first, or the merchant is paid
          *     twice. Audited.
@@ -19576,7 +19639,7 @@ export type components = {
          * @description What running an item from the console does.
          * @enum {string}
          */
-        CompensationAction: "retry" | "return_money" | "credit_refund" | "settle_second_payment";
+        CompensationAction: "retry" | "return_money" | "credit_refund" | "settle_second_payment" | "end_merchant_payment" | "refund_merchant_payment";
         CompensationPage: {
             items: components["schemas"]["FailedCompensation"][];
             /** Format: int64 */
@@ -20558,16 +20621,17 @@ export type components = {
             /**
              * @description Why the cycle failed, when status is `failed`. On a `posted` or
              *     `freezing` cycle: why the payout has to be checked before the cycle is
-             *     completed or failed.
+             *     completed or failed. On an `open` one: why it could not be closed.
              */
             failure_reason?: string | null;
             /**
-             * @description Platform fee deducted from the gross amount, decimal string.
+             * @description Platform fee deducted from the gross amount, rounded down to the
+             *     currency's smallest unit, decimal string.
              * @example 25.00
              */
             fee_amount: string;
             /**
-             * @description Sum of cleared payments in the window, decimal string.
+             * @description Sum of the cleared payments the cycle pays for, decimal string.
              * @example 1000.00
              */
             gross_amount: string;
@@ -21706,6 +21770,17 @@ export type components = {
             tracked: boolean;
         };
         /**
+         * @example {
+         *       "note": "Found in the provider's cabinet, id 7781",
+         *       "outcome": "paid"
+         *     }
+         */
+        EndPaymentBody: {
+            /** @description Required, up to 500 characters: what you checked and where. Kept with the payment and in the audit log. */
+            note: string;
+            outcome: components["schemas"]["PaymentEnding"];
+        };
+        /**
          * @description Lifecycle of a webhook endpoint. `archived` is soft-delete; the row
          *     stays for audit but no new outbox materialisation references it.
          * @enum {string}
@@ -21817,7 +21892,7 @@ export type components = {
             /** Format: date-time */
             last_failed_at: string;
             object_id: string;
-            /** @description `card`, `deposit`, `card_topup`, `card_transfer`, `subscription`, `closed_card_return`, `deposit_attempt` or `payout`. */
+            /** @description `card`, `deposit`, `card_topup`, `card_transfer`, `subscription`, `closed_card_return`, `deposit_attempt`, `merchant_payment`, `merchant_payment_attempt`, `settlement_cycle` or `payout`. */
             object_type: string;
             /**
              * Format: int32
@@ -24797,7 +24872,7 @@ export type components = {
             merchant_id: string;
             /**
              * Format: date-time
-             * @description Start of the settlement period. Defaults to the end of the merchant's previous cycle, or now if there is none.
+             * @description Start of the settlement period, shown on the payout. Defaults to the end of the merchant's previous payout, or to the day the merchant was created. It leaves nothing out: the cycle pays for every cleared payment that was not paid out before.
              */
             period_start?: string | null;
         };
@@ -26484,6 +26559,8 @@ export type components = {
             amount: string;
             /** @description The connectors the payment was offered to, in order. Of a payment made before the platform kept them, only the connector it was with last, or none when nobody took it. */
             attempts: components["schemas"]["PaymentDetailAttempt"][];
+            /** @description The provider has been silent about the payment for a while: an operator can say how it ended with `POST /admin/payments/{id}/end`. */
+            can_be_ended: boolean;
             cleared_amount?: string | null;
             /** Format: date-time */
             cleared_at?: string | null;
@@ -26525,13 +26602,29 @@ export type components = {
             connector_slug: string;
             /**
              * Format: date-time
+             * @description When the provider said something else after an operator had ended the payment as paid.
+             */
+            contradicted_at?: string | null;
+            /**
+             * Format: date-time
              * @description When the connector was asked.
              */
             created_at: string;
+            end_note?: string | null;
+            /**
+             * Format: date-time
+             * @description When an operator said how the payment ended, the provider being silent.
+             */
+            ended_at?: string | null;
+            /** Format: uuid */
+            ended_by?: string | null;
+            ended_by_email?: string | null;
             /** @description `declined`: the connector refused to take the payment. `not_created`: there was no payment to begin with. Null while the payment is not over, and for a payment that failed after the connector had taken it. */
             failure_kind?: string | null;
             /** @description Why it didn't go through, in the provider's words, or, while `status` is `unknown`, what the last question about it got. */
             failure_reason?: string | null;
+            /** Format: uuid */
+            id: string;
             /**
              * Format: date-time
              * @description When it answered that it has the payment; null when that answer was lost and for older payments.
@@ -26542,11 +26635,14 @@ export type components = {
              * @description 1 for the first connector asked.
              */
             number: number;
+            /** @description Only for `paid_again`: what was paid, when the connector named an amount. */
+            paid_amount?: string | null;
             /** Format: date-time */
             paid_at?: string | null;
             /** @description The provider's id of the payment. */
             provider_reference?: string | null;
-            /** @description `asking` (being asked right now), `unknown` (its answer was lost, the payment may exist, and the platform keeps asking about it), `pending`, `redirect_required` (waits for the payer), `not_created` (it made no payment), `failed` or `paid`. */
+            second_payment?: null | components["schemas"]["SecondPaymentView"];
+            /** @description `asking` (being asked right now), `unknown` (its answer was lost, the payment may exist, and the platform keeps asking about it), `pending`, `redirect_required` (waits for the payer), `not_created` (it made no payment), `failed`, `paid`, or `paid_again` (paid as well, after another connector was or after the payment had ended: the merchant is not credited for it). */
             status: string;
             /**
              * Format: date-time
@@ -26580,6 +26676,11 @@ export type components = {
             /** @description `open`, `responded`, `won` or `lost`. */
             status: string;
         };
+        /**
+         * @description How the payment ended, in the provider's words to you.
+         * @enum {string}
+         */
+        PaymentEnding: "paid" | "not_paid";
         /** @description The payments of one period. */
         PaymentFigures: {
             /**
@@ -28696,9 +28797,9 @@ export type components = {
             /** @description Required, up to 500 characters. Kept with the payment and in the audit log. */
             note: string;
         };
-        /** @description A second payment of the deposit and what an operator did about it. */
+        /** @description A second payment of a deposit or of a merchant's payment and what an operator did about it. */
         SecondPaymentView: {
-            /** @description What went to the client's wallet, after the commission. */
+            /** @description What went to the client's wallet, after the commission. Always null for a merchant's payment. */
             credited_amount?: string | null;
             credited_currency?: string | null;
             /** Format: date-time */
@@ -28706,7 +28807,7 @@ export type components = {
             /** Format: uuid */
             decided_by?: string | null;
             decided_by_email?: string | null;
-            /** @description `refund`, `credit`, or `closed` when its item was closed by hand. Null while nobody has decided: then both actions are open. */
+            /** @description `refund`, `credit` (deposits only), or `closed` when its item was closed by hand. Null while nobody has decided: then every action is open. */
             decision?: string | null;
             note?: string | null;
             refund_failure_reason?: string | null;
@@ -48308,6 +48409,118 @@ export interface operations {
             };
         };
     };
+    admin_refund_second_payment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The payment */
+                id: string;
+                /** @description Id of the attempt, from `attempts` of the payment */
+                attempt_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SecondPaymentBody"];
+            };
+        };
+        responses: {
+            /** @description The payment; `second_payment` of the attempt says how it went */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentDetail"];
+                };
+            };
+            /** @description No note, or the connector is switched off */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing the refunds.write or payments.read permission, or called with an API token (`person_required`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No second payment with that id on this payment */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `already_decided`: it was closed by hand */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    end_payment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The payment */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EndPaymentBody"];
+            };
+        };
+        responses: {
+            /** @description The payment, ended */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentDetail"];
+                };
+            };
+            /** @description No note, or one longer than 500 characters */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing the settlements.write or payments.read permission, or called with an API token (`person_required`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such payment */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `not_waiting`: the payment has ended, or its provider is still being asked */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     list_payouts: {
         parameters: {
             query?: {
@@ -49672,7 +49885,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description `refunds_exceed_payout`: the merchant's refunds and chargebacks are more than this cycle would pay. Nothing is paid out and the cycle stays open */
+            /** @description `refunds_exceed_payout`: the merchant's refunds and chargebacks are more than this cycle would pay. `balance_short`: the merchant's balance does not cover the payout and the fee, for example while a refund is still in progress. In both cases nothing is paid out and the cycle stays open */
             409: {
                 headers: {
                     [name: string]: unknown;
