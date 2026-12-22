@@ -7,7 +7,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 Works with every platform version in `SUPPORTED_MEISTER`; the additions below
-need platform 0.10.0.
+need platform 0.10.0. Payments by QR code, money sent to a wallet or an account,
+one-click top-ups and charges for the subscription are each off until the site
+switches them on. The README has a section on each, with every error.
 
 ### Added
 
@@ -27,29 +29,32 @@ need platform 0.10.0.
   what to show, and `slug` is the route's code, which `funder_slug` takes like
   any other. Such a deposit has `route_code`; find its option by
   `deposit.route_code ?? deposit.connector_slug`.
-- `client.payouts`: the user pays a shop's QR code from their balance, or from
-  a card whose issuer lets money off it. `options()` says whether to offer it,
-  `quoteQr()` reads the scanned code and names the total with the fees,
-  `create()` confirms it once, `get()` and `list()` tell how it went. It is
-  off until the site switches it on.
-- `costIncreasedQuote(error)` reads the new quote when the price went up
-  before the payment was made. The README has the whole flow, with what to do
-  after a lost connection.
+- `client.payouts`: the user pays a shop's QR code from their balance, from a
+  card whose issuer lets money off it, or from a linked bank account or card.
+  `options()` says whether to offer it, `quoteQr()` reads the scanned code and
+  names the total with the fees, `create()` confirms it once, `get()` and
+  `list()` tell how it went.
+- With a linked bank account or card (`source: "payment_method"`), the balance
+  is spent first and the bank is charged for the rest. The quote's source has
+  the exact `charge_amount` with no top-up fee, and `stays_on_balance` when the
+  smallest possible charge is more than the payment needs. Show both before the
+  user confirms, and send `payment_method_id` and `charge_amount` back with
+  `create()`.
+- `money` of a failed payment says where the money is: on the `balance`, never
+  taken from the `card` or the `account`, `returning` to its payer, or
+  `unknown` while the bank hasn't said whether it charged the user.
 - The user can send money from the balance to somebody's e-wallet or bank
   account. `client.payouts.options().recipient` lists the wallets and banks
   with the fields to ask for each, `quoteRecipient()` checks the details and
   names the price and, when the provider gives it, the recipient's name.
   `create()` needs `recipient_confirmed: true` for such a payment: the user
-  has to say that this is the right recipient. It is off until the site
-  switches it on.
+  has to say that this is the right recipient.
 - `invalidRecipientFields(destination, values)` checks the filled form against
   the declared fields before it is sent.
-- `costIncreasedQuote(error)` also reads the new quote of 409
-  `recipient_changed`: the provider now gives another name for the recipient,
-  and the user has to check it again. Nothing was charged.
-- `Payout` and `PayoutQuote` have `recipient`, and `Payout` has
-  `recipient_confirmed_at`. New failure codes: `quote_expired`,
-  `recipient_not_found`, `invalid_recipient`.
+- `costIncreasedQuote(error)` reads the new quote when a payment was not made
+  because its price or the charge went up (409 `cost_increased`), or the
+  provider now gives another name for the recipient (409 `recipient_changed`).
+  Nothing was charged, and the user has to confirm again.
 - History has the kinds `payout` (either payment) and `card_withdrawal` (money
   moved from a card to the balance to pay with). Count only the first as
   spending.
@@ -57,13 +62,12 @@ need platform 0.10.0.
   and later tops up from it without going to the bank. Offer it where a
   method's terms have `can_save`, and send `save_payment_method` with
   `deposits.initiate()` only when the user ticked the box: it is their consent.
-  It is off until the site switches it on.
 - `client.paymentMethods.list()` has the linked methods, whether each can be
   charged now, why not and from when, and the limits on charges. `unlink(id)`
   stops charges at once.
 - `deposits.initiate()` takes `payment_method_id` to charge a linked method, and
   the deposit has the same field. No page opens. After a lost connection repeat
-  the request with the same key. The README has the flow and lists the errors.
+  the request with the same key.
 - Consents `payment_method_linking` and `recurring_charges`, exported as
   `PAYMENT_METHOD_CONSENT` and `RECURRING_CHARGES_CONSENT`. Withdrawing the
   first unlinks the payment methods linked under it. Withdrawing the second
@@ -74,8 +78,7 @@ need platform 0.10.0.
   with the smallest charge, the link that waits for the user, the last charge
   and when a refused one is tried again. `setAutopay()` links a method or goes
   on with one linked before, and `stopAutopay()` ends the charges and keeps the
-  link. It is off until the site switches it on. The README has the consent
-  screen, the polling and every refusal.
+  link.
 - `paymentMethods.list()` also has the methods linked for the subscription:
   `kind: "recurring"`, always with `can_charge: false` and the reason
   `subscription_only`. Leave them out of the top-up form.

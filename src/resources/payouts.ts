@@ -1,5 +1,6 @@
 import { isApiError } from "../error.js";
 import type { HttpClient, Paged } from "../http.js";
+import type { DepositMethod } from "./deposits.js";
 
 /**
  * Payouts — `client.payouts.*`: the user pays someone from their balance, a
@@ -13,13 +14,18 @@ import type { HttpClient, Paged } from "../http.js";
  *   GET  /me/payouts                  → list
  *   GET  /me/payouts/{id}             → get
  *
- * Quote, show `total` with the fees and what comes off the balance and the
- * card, confirm once with `create()`, then poll `get()` until the status is
- * `completed` or `failed`. All amounts are decimal strings.
+ * Quote, show `total` with the fees and what comes off the balance, the card
+ * or the linked payment method, confirm once with `create()`, then poll
+ * `get()` until the status is `completed` or `failed`. All amounts are decimal
+ * strings.
  */
 
-/** Whose money pays. Skip one you have no wording for: more will be added. */
-export type PayoutSource = "balance" | "card" | (string & {});
+/**
+ * Whose money pays: `payment_method` is a bank account or a card the user
+ * linked (`client.paymentMethods`). Skip one you have no wording for: more will
+ * be added.
+ */
+export type PayoutSource = "balance" | "card" | "payment_method" | (string & {});
 
 /**
  * What was paid: `qr` is a shop's QR code, `recipient` money sent to a wallet
@@ -28,7 +34,8 @@ export type PayoutSource = "balance" | "card" | (string & {});
 export type PayoutKind = "qr" | "recipient" | (string & {});
 
 /**
- * - `funding`: the money is being taken off the card;
+ * - `funding`: the money is being taken off the card, or the bank is being asked
+ *   to charge the linked payment method, which may take a while;
  * - `processing`: the payment is on its way, the money is held;
  * - `completed`: the shop or the recipient has the money;
  * - `failed`: it doesn't; `failure_code` says why and `money` where the money is.
@@ -51,6 +58,8 @@ export type PayoutFailureCode =
   | "insufficient_funds"
   /** No money came off the card. */
   | "card_refused"
+  /** The linked payment method wasn't charged, or its money wasn't accepted; see `money`. */
+  | "charge_refused"
   | "declined"
   /** Nothing the user can fix; they may try later. */
   | "unavailable"
@@ -77,7 +86,10 @@ export interface PayoutQrOptions {
    * publishes no list, and only reading a code tells.
    */
   countries: PayoutCountry[];
-  /** With `card`, the balance is spent first and only the rest is taken off the card. */
+  /**
+   * With `card` and `payment_method`, the balance is spent first and only the
+   * rest is taken from there. The quote says which cards and linked methods can pay.
+   */
   sources: PayoutSource[];
   /** The most one payment may take, fees included, in `limits_currency`; null without a limit. */
   max_amount: string | null;
@@ -209,7 +221,28 @@ export interface PayoutQuoteSource {
    * fails, this money stays on the balance.
    */
   from_card: string;
-  /** False when there isn't enough money this way. */
+  /** The linked bank account or card, for `payment_method`; send it back as `payment_method_id`. */
+  payment_method_id: string | null;
+  /** `sbp` is a bank account. For `payment_method`. */
+  method: DepositMethod | null;
+  /** Its bank, when the provider names it. */
+  bank: string | null;
+  /** Its last digits, four at most, when the provider gives them. */
+  last_digits: string | null;
+  /**
+   * What the bank takes from the linked method, in `charge_currency`, with no
+   * top-up fee. Show it, and send the string back as `charge_amount`. Null when
+   * the balance covers the payment, and for the other sources.
+   */
+  charge_amount: string | null;
+  charge_currency: string | null;
+  /**
+   * How much of the charge stays on the balance, in `total_currency`: more than
+   * zero when the method can't take a sum as small as the payment needs. Say
+   * so before the user confirms.
+   */
+  stays_on_balance: string;
+  /** False when there isn't enough money this way. Always true for `payment_method`: only the bank knows. */
   enough: boolean;
 }
 
@@ -274,14 +307,25 @@ export interface Payout {
   card_id: string | null;
   /** What was to come off the card for this payment; null when the balance covered it. */
   from_card: string | null;
+  /** The linked bank account or card, for `payment_method`. */
+  payment_method_id: string | null;
+  /** What was to be charged from it, in `charge_currency`; null when the balance covered the payment. */
+  charge_amount: string | null;
+  charge_currency: string | null;
   /** Set on a failed payment. */
   failure_code: PayoutFailureCode | null;
   /**
-   * Set on a failed payment: where the money is. `balance` with a
-   * `from_card` means the card's money is on the balance now, so say so;
-   * `card` means nothing ever left the card.
+   * Set on a failed payment: where the money is.
+   *
+   * - `balance`: on the balance. With a `from_card` or a `charge_amount` that
+   *   includes what was taken from there, so say so;
+   * - `card`, `account`: nothing ever left the card or the linked method;
+   * - `unknown`: the bank hasn't said whether it charged the linked method. If
+   *   it did, the money will be on the balance. Never say that it is lost or
+   *   that nothing was taken. A later {@link PayoutsResource.get} has the answer;
+   * - `returning`: the charge wasn't accepted and goes back to its payer.
    */
-  money: "balance" | "card" | (string & {}) | null;
+  money: "balance" | "card" | "account" | "unknown" | "returning" | (string & {}) | null;
   /** When the code can't be paid any more, or the price stops holding. */
   expires_at: string | null;
   created_at: string;
@@ -314,6 +358,13 @@ export interface CreatePayoutInput {
   source: PayoutSource;
   /** The card, with `source: "card"`. */
   card_id?: string;
+  /** The linked bank account or card, with `source: "payment_method"`. */
+  payment_method_id?: string;
+  /**
+   * `charge_amount` of that source, as the user saw it. Send the string as it
+   * came, and leave it out when it was null. The bank never takes more.
+   */
+  charge_amount?: string;
   /**
    * Required for a payment to a wallet or an account, which is refused
    * without it: the user has seen the quote's `recipient` and says it is the
@@ -373,12 +424,13 @@ export function invalidRecipientFields(
 }
 
 /**
- * The new quote of a payment that was not made because its price went up or
- * the provider now gives another name for the recipient (409 `cost_increased`
+ * The new quote of a payment that was not made because its price went up, more
+ * would have to be charged from the linked payment method, or the provider now
+ * gives another name for the recipient (409 `cost_increased` for the first two
  * and `recipient_changed` of {@link PayoutsResource.create}; `error.code`
- * tells which). Nothing was charged: show the quote, its `recipient` too, and
- * once the user agrees confirm it by its own `quote_id` with a new idempotency
- * key. `undefined` for any other error.
+ * tells which). Nothing was charged: show the quote, its `sources` and
+ * `recipient` too, and once the user agrees confirm it by its own `quote_id`
+ * with a new idempotency key. `undefined` for any other error.
  */
 export function costIncreasedQuote(error: unknown): PayoutQuote | undefined {
   if (!isApiError(error)) return undefined;
@@ -435,7 +487,8 @@ export class PayoutsResource {
    *
    * No answer (a network error or a 5xx) doesn't mean there is no payment:
    * repeat the same input with the same `idempotencyKey`. One quote makes one
-   * payment, and a repeat returns the one already made.
+   * payment and at most one charge from a linked method, and a repeat returns
+   * the payment already made.
    *
    * Errors, all before anything is charged: 400 `missing_idempotency_key`,
    * `validation`, `recipient_not_confirmed`, `invalid_recipient` · 402
@@ -448,6 +501,13 @@ export class PayoutsResource {
    * `idempotency_conflict`, and the 409s of {@link quoteQr} or {@link
    * quoteRecipient} · 503 `provider_unavailable`, `rate_unavailable`,
    * `temporarily_unavailable`.
+   *
+   * With `source: "payment_method"` also: 400 `deposit_limit` · 402
+   * `charge_limit`, `charge_daily_limit` · 403 `funding_access_required` · 404
+   * `payment_method_not_found` · 409 `payment_method_not_active`,
+   * `payment_method_blocked`, `payment_method_unavailable`, `charge_paused`,
+   * `charge_in_progress` · 429 `charge_repeated`. `total_mismatch` covers
+   * `charge_amount` too.
    */
   async create(input: CreatePayoutInput): Promise<Payout> {
     const { idempotencyKey, ...body } = input;

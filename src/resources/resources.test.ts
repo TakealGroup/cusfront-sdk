@@ -3220,6 +3220,13 @@ describe("PayoutsResource", () => {
         card_last4: "4242",
         from_balance: "4",
         from_card: "6.54",
+        payment_method_id: null,
+        method: null,
+        bank: null,
+        last_digits: null,
+        charge_amount: null,
+        charge_currency: null,
+        stays_on_balance: "0",
         enough: true,
       },
     ],
@@ -3239,6 +3246,9 @@ describe("PayoutsResource", () => {
     source: "card",
     card_id: "card_1",
     from_card: "6.54",
+    payment_method_id: null,
+    charge_amount: null,
+    charge_currency: null,
     failure_code: null,
     money: null,
     expires_at: null,
@@ -3396,6 +3406,29 @@ describe("PayoutsResource", () => {
       source: "card",
       card_id: "card_1",
     });
+  });
+
+  it("create charges a linked method with the sum shown, and names no sum when there is none", async () => {
+    const { captured, http } = rig(PAYOUT, 201);
+    const payouts = new PayoutsResource(http);
+    const input = {
+      quote_id: "q_1",
+      total: "10.54",
+      source: "payment_method",
+      card_id: undefined,
+      payment_method_id: "pm_1",
+      idempotencyKey: "k-pay",
+    };
+    await payouts.create({ ...input, charge_amount: "620.10" });
+    await payouts.create({ ...input, charge_amount: undefined });
+    const body = {
+      quote_id: "q_1",
+      total: "10.54",
+      source: "payment_method",
+      payment_method_id: "pm_1",
+    };
+    expect(bodyOf(captured[0]!)).toEqual({ ...body, charge_amount: "620.10" });
+    expect(Object.keys(bodyOf(captured[1]!) as object)).toEqual(Object.keys(body));
   });
 
   it("costIncreasedQuote reads the new quote from a 409 and nothing from other errors", async () => {

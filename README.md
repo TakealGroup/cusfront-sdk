@@ -623,7 +623,8 @@ new payments right now and nothing was charged: read
 
 The user can link the bank account or card they pay from, and later top up
 from it without going to the bank. It needs platform 0.10.0 and is off until
-the site switches it on.
+the site switches it on. A method linked this way can also
+[pay a shop's QR code](#paying-a-shops-qr-code), where the site allows that.
 
 ### Linking with a top-up
 
@@ -681,7 +682,7 @@ const usable = one_click ? payment_methods.filter((m) => m.kind === "one_click" 
 
 Name a method by its `bank` and `last_digits`; either may be `null`. Show the
 limits: `max_amount` is for one charge and `daily_limit` for 24 hours over all
-the methods together. They are in `limits_currency`, which may not be the
+the methods together, payments by QR code included. They are in `limits_currency`, which may not be the
 currency the user pays in, so let the API do the comparison. The limits of the
 way to pay apply too.
 
@@ -765,7 +766,7 @@ Nothing was charged when a new charge is refused with one of these:
 |---|---|---|
 | `charge_limit`, `charge_daily_limit` (402) | More than one charge may take, or than is left for 24 hours. | Show `e.message`, it has the figure, and offer an ordinary top-up. |
 | `charge_paused` (409) | Too soon after linking or after a change of the password or sign-in. | See [the pause](#the-pause). |
-| `charge_in_progress` (409) | The previous charge has no outcome yet. | Find that deposit in `deposits.list()` by `payment_method_id` and show it. |
+| `charge_in_progress` (409) | The previous charge, for a top-up or a payment by QR code, has no outcome yet. | Find that deposit in `deposits.list()` by `payment_method_id` and show it. |
 | `charge_repeated` (429) | The same amount was charged from this method less than half a minute ago. | Ask whether the user wants to top up again. If so, wait half a minute. |
 | `payment_method_pending` (409) | The link isn't confirmed yet. | Try again in a few minutes. |
 | `payment_method_blocked` (409) | The bank stopped charges from it for a while. | Say until when (`available_from`) and offer an ordinary top-up. |
@@ -1034,8 +1035,9 @@ balance.
 
 The user scans a shop's payment code, sees what it costs with all the fees,
 and pays from the balance. If the balance is short, the rest can come off one
-of their cards, where the site allows it. Needs platform 0.10.0, and the site
-has to switch it on.
+of their cards or be charged from a bank account or a card they
+[linked](#topping-up-in-one-click), where the site allows it. Needs platform
+0.10.0, and the site has to switch it on.
 
 ### 1. Whether to offer it
 
@@ -1094,13 +1096,36 @@ for (const s of quote.sources) {
       `Balance: ${s.from_balance}, card •${s.card_last4}: ${s.from_card} ${quote.total_currency}`,
       s,
     );
+  } else if (s.source === "payment_method") {
+    const name = [s.bank, s.last_digits && `•${s.last_digits}`].filter(Boolean).join(" ");
+    const charge = s.charge_amount
+      ? `, ${name || "linked account"}: ${s.charge_amount} ${s.charge_currency}`
+      : ""; // the balance covers it, the bank takes nothing
+    const rest =
+      Number(s.stays_on_balance) > 0
+        ? `. ${s.stays_on_balance} ${quote.total_currency} of it will stay on your balance`
+        : "";
+    addChoice(`Balance: ${s.from_balance} ${quote.total_currency}${charge}${rest}`, s);
   } // skip a source you don't know
 }
 ```
 
-Disable a choice with `enough: false`. With a card, the balance is always
-spent first. Tell the user before they pay that the card's part moves to the
-balance first and stays there if the payment fails.
+Disable a choice with `enough: false`. With a card or a linked method, the
+balance is always spent first. Tell the user before they pay that the rest
+moves to the balance first and stays there if the payment fails.
+
+With a linked method the bank is asked for `charge_amount` as soon as the user
+confirms, and no bank page opens. So show the whole split on the screen with
+the Pay button: what comes off the balance, and the exact sum and currency of
+the charge. There is no top-up fee in it. `stays_on_balance` is more than zero
+when the method can't take a sum as small as the payment needs: the smallest
+one is charged, and the difference stays on the balance. Say that there too.
+
+The quote lists only the linked methods that can be charged this sum now. If
+one is missing, `unavailable_reason` in `client.paymentMethods.list()` may say
+why, [the pause](#the-pause) after linking for example. If it is `null` there,
+the sum is probably over a limit. A user with nothing linked can link a method with
+[their next top-up](#linking-with-a-top-up).
 
 ### 4. Confirm once
 
@@ -1115,6 +1140,8 @@ const input: CreatePayoutInput = {
   total: quote.total!, // the string as it came, not rounded or worked out again
   source: picked.source,
   card_id: picked.card_id ?? undefined,
+  payment_method_id: picked.payment_method_id ?? undefined,
+  charge_amount: picked.charge_amount ?? undefined, // as it came too; left out when null
   idempotencyKey: crypto.randomUUID(),
 };
 
@@ -1122,7 +1149,7 @@ try {
   watch(await confirm(input)); // step 5
 } catch (e) {
   const next = costIncreasedQuote(e);
-  if (next) return showPrice(next); // back to step 3 with the new total
+  if (next) return showPrice(next); // back to step 3 with the new quote
   showError(e);
 }
 
@@ -1131,7 +1158,7 @@ async function confirm(input: CreatePayoutInput) {
     try {
       return await client.payouts.create(input);
     } catch (e) {
-      // Below 500 the platform has refused, and nothing was charged.
+      // Below 500 the platform has answered: see the table below.
       if ((isApiError(e) && e.status < 500) || attempt === 5) throw e;
       await new Promise((done) => setTimeout(done, 2000));
     }
@@ -1141,21 +1168,27 @@ async function confirm(input: CreatePayoutInput) {
 
 If the connection is lost, the payment may have been made all the same. Repeat
 the request with the same input and the same key, as `confirm` does: a payment
-already made comes back as it is, and a second one isn't made. Never make a new
-key for a repeat, and don't scan the code again until there is an answer. If
-the retries run out, say that you don't know yet how it ended, keep `input`
-(in `sessionStorage`, so a reload doesn't lose it) and let the user try again
-with it.
+already made comes back as it is. One confirmation makes at most one payment
+and at most one charge from a linked method, however many times it is repeated.
+Never make a new key for a repeat, and don't scan the code again until there is
+an answer. If the retries run out, say that you don't know yet how it ended,
+keep `input` (in `sessionStorage`, so a reload doesn't lose it) and let the user
+try again with it. Do the same if a repeat finds the user signed out (401): sign
+them in and send the same `input`.
 
 With `cost_increased` the price went up between the quote and the
-confirmation. Nothing was charged. The answer carries a new quote: show its
-total and ask the user again. Never confirm it for them. It has a `quote_id` of
-its own and needs a new key.
+confirmation, or the bank would have to take more than `charge_amount`: the
+exchange rate has moved, or there is less on the balance. In the second case
+`total` may be the same as before. Nothing was charged. The answer carries a
+new quote: show its total and its `sources`, and ask the user again. Never
+confirm it for them. It has a `quote_id` of its own and needs a new key.
+
+Nothing was charged when the confirmation is refused with one of these:
 
 | `e.code` | What happened | What to do |
 |---|---|---|
-| `cost_increased` (409) | The price went up. | Show the quote from `costIncreasedQuote(e)` and ask again. |
-| `total_mismatch` (409) | The `total` sent isn't the quote's. | Show the quote's own `total` and have the user confirm that. Send the string unchanged. |
+| `cost_increased` (409) | The price or the charge went up. | Show the quote from `costIncreasedQuote(e)` and ask again. |
+| `total_mismatch` (409) | The `total` or the `charge_amount` sent isn't the quote's. | Show the quote's own sums and have the user confirm them. Send the strings unchanged. |
 | `quote_not_found` (404) | The quote is gone. | Scan the code again. |
 | `payout_in_progress` (409) | The user is already paying this code. | Find that payment in `list()` and show it. |
 | `qr_expired`, `qr_already_paid` (409) | The code can't be paid any more. | The shop has to show a new one. |
@@ -1173,6 +1206,12 @@ its own and needs a new key.
 | `provider_unavailable`, `rate_unavailable`, `temporarily_unavailable` (503) | The payment can't be priced or made now. Nothing was charged. | Try again in a few minutes. |
 | `idempotency_conflict` (409) | The key already made another payment. | A bug in the page: every confirmation needs a key of its own. |
 
+With a linked method there are more. `payment_method_…` and `charge_…` codes
+mean the same as in [the table for top-ups](#topping-up-from-a-linked-method),
+and two have to do with the method's own rules: `deposit_limit` (400, the sum is
+outside its limits) and `funding_access_required` (403, it isn't open to this
+user). Show `e.message` for these two, and offer another source for any of them.
+
 ### 5. Wait for the outcome
 
 `create()` often answers with the outcome already. If it doesn't, poll:
@@ -1180,7 +1219,7 @@ its own and needs a new key.
 ```ts
 async function watch(payout: Payout) {
   while (payout.status === "funding" || payout.status === "processing") {
-    showProgress(payout); // funding: taking the money off the card; processing: paying the shop
+    showProgress(payout); // funding: taking the money from the card or the bank; processing: paying the shop
     await new Promise((done) => setTimeout(done, 2000));
     payout = await client.payouts.get(payout.id).catch((e) => {
       if (isApiError(e) && e.status < 500) throw e; // signed out, for example
@@ -1193,10 +1232,16 @@ async function watch(payout: Payout) {
 ```
 
 It usually takes seconds, but a provider that doesn't answer can keep a
-payment in `processing` for much longer. The money is held meanwhile. Let the
-user leave the screen: a notification tells them how it ended. Don't offer to
-pay the same code again while the payment is open. `client.payouts.list()` has all payments, newest first, a
-page at a time (`{ items, next_cursor }`).
+payment in `processing` for much longer. The money is held meanwhile. With a
+linked method `funding` may take a while too, until the bank says whether it
+charged the money: show "Waiting for your bank". The payment is made once the
+money comes. If the code expires first, the payment fails without waiting for
+the bank.
+
+Let the user leave the screen: a notification tells them how it ended. Don't
+offer to pay the same code again while the payment is open.
+`client.payouts.list()` has all payments, newest first, a page at a time
+(`{ items, next_cursor }`).
 
 `completed` is the only status that means the shop has the money. When a
 payment has `failed`, tell the user two things. The reason is in
@@ -1210,28 +1255,52 @@ payment has `failed`, tell the user two things. The reason is in
 | `amount_out_of_range` | The provider doesn't take this amount. |
 | `insufficient_funds` | There wasn't enough money left on the balance. |
 | `card_refused` | The money couldn't be taken off the card. Pick another way to pay. |
+| `charge_refused` | The charge from the linked account or card didn't go through. Pick another way to pay. |
 | `declined` | The provider refused the payment. |
 | `unavailable` | The payment can't be made right now. Try later. |
 | `other`, or a code you don't know | The payment didn't go through. |
 
 A payment to a wallet or a bank account has [three more](#what-became-of-it).
 
-And where the money is now, in `money` and `from_card`:
+And where the money is now, in `money`:
 
 ```ts
 function whereTheMoneyIs(p: Payout): string {
-  if (p.money === "card") return "Nothing was taken off your card.";
-  if (p.from_card) {
-    return `${p.from_card} ${p.total_currency} from your card is on your balance now. You can pay with it again.`;
+  switch (p.money) {
+    case "card":
+      return "Nothing was taken off your card.";
+    case "account":
+      return "Nothing was charged from your linked account or card.";
+    case "unknown":
+      return "Your bank hasn't told us yet whether it charged you. If it did, the money will be on your balance.";
+    case "returning":
+      return "We couldn't accept the charge. The money is going back to the account it came from.";
+    case "balance":
+      if (p.from_card) {
+        return `${p.from_card} ${p.total_currency} from your card is on your balance now. You can pay with it again.`;
+      }
+      if (p.charge_amount) {
+        return `The ${p.charge_amount} ${p.charge_currency} we charged is on your balance now. Your next payment will use it first.`;
+      }
+      return "Your money is on your balance.";
+    default: // a value added later
+      return "Contact support to find out where the money is.";
   }
-  return "Your money is on your balance.";
 }
 ```
 
-The second case is the one users ask support about: the money came off the
-card, then the code expired or the shop's provider refused. It doesn't go back
-to the card by itself, so say where it is, and redraw both the balance and the
-card.
+Users ask support most about `balance` with a `from_card` or a
+`charge_amount`: the money came off the card or was charged by the bank, then
+the code expired or the shop's provider refused. It doesn't go back there by
+itself, so say where it is, and redraw the balance and the card. To try again,
+the user scans the code, or a new one if it has expired, and the new quote
+spends that money first.
+
+With `unknown` the payment ended, usually because the code ran out, while the
+bank was still silent. Never tell the
+user that the money is lost or that nothing was taken: say that the bank hasn't
+answered. Read the payment again with `get()` later, for example when the user
+opens it: `money` turns into `balance` or `account` once the bank has answered.
 
 ## Sending money to a wallet or a bank account
 
@@ -1690,7 +1759,8 @@ Each entry reads the same way: `title`, `amount` (always positive) with
   left the balance, `fee` the part of it that is fees, and `counter_amount`
   what the shop got. If a card paid for some of it, that move is an entry of
   its own, `card_withdrawal`, with `direction: "internal"`. Don't count it as
-  spending.
+  spending. A charge from a linked method for such a payment is an entry of its
+  own too, a `wallet_deposit` like any top-up.
 - Money sent to a wallet or a bank account is `kind: "payout"` too, with the
   same amounts. Its `merchant` is null, and the wallet or the bank is named in
   `title`.

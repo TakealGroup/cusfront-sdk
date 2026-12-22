@@ -10,8 +10,9 @@ import type { DepositMethod } from "./deposits.js";
  *   DELETE /me/payment-methods/{id} → unlink
  *
  * A `one_click` one is linked with a top-up (`save_payment_method` of
- * `deposits.initiate`) and charged by another (`payment_method_id`). A
- * `recurring` one is linked with `subscription.setAutopay()`.
+ * `deposits.initiate`) and charged by another (`payment_method_id`) or by a
+ * payment by QR code (`payouts.create`). A `recurring` one is linked with
+ * `subscription.setAutopay()`.
  */
 
 /**
@@ -50,7 +51,7 @@ export type PaymentMethodUnavailableReason =
 
 /** A bank account or a card the user linked. */
 export interface PaymentMethod {
-  /** Send it as `payment_method_id` to `deposits.initiate`. */
+  /** Send it as `payment_method_id` to `deposits.initiate`. A payout takes it from its quote. */
   id: string;
   kind: PaymentMethodKind;
   /** `sbp` is a bank account. Send the same `method` when topping up. */
@@ -92,7 +93,7 @@ export interface PaymentMethodList {
    * without a limit. The limits of the way to pay apply as well.
    */
   max_amount: string | null;
-  /** The most over 24 hours, all the user's payment methods together. */
+  /** The most over 24 hours, all the user's payment methods together, payments by QR code included. */
   daily_limit: string | null;
   /** It may be another currency than the user pays in. */
   limits_currency: string;
