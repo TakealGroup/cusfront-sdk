@@ -35,6 +35,12 @@ export type HistoryKind =
   | "closed_card_balance"
   /** A fee for using the card: a payment, a declined payment, a cash withdrawal. */
   | "card_fee"
+  /**
+   * What the card's issuer took for keeping the card, once a month as a rule.
+   * Nothing was bought: don't count it as a payment and don't look for a
+   * `merchant`. Sent by platforms from 0.9.12.
+   */
+  | "card_maintenance"
   /** Money that paid card fees owed. */
   | "debt_payment"
   // Any kind added later still type-checks.

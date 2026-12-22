@@ -782,6 +782,13 @@ Each entry reads the same way: `title`, `amount` (always positive) with
   an entry of its own, a settled `card_purchase` whose `fee` is all of it.
 - A declined payment has `status: "declined"` and a `decline_reason` with a
   stable `code` and a `text` to show as is.
+- What the card's issuer takes for keeping a card, once a month as a rule, is
+  an entry of its own: `kind: "card_maintenance"`, with the `card`, the amount
+  in its currency and no `merchant`. Word it yourself or show the `title`
+  ("Card maintenance"). It is not a payment: leave it out of anything that
+  counts purchases or spending at shops. When the card holds less, it gives
+  what it has and the rest is a debt line with `fee_kind: "provider"`, which
+  then has no `transaction_id`.
 - A transfer between cards is one entry with `card` and `to_card`.
 - `pending` means the operation isn't finished yet.
 
