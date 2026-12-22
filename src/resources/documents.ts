@@ -30,7 +30,7 @@ import type { HttpClient } from "../http.js";
  *     case "heading":   return <Heading level={b.level}>{b.text}</Heading>;
  *     case "paragraph": return <P>{b.text}</P>;
  *     case "image":     return <Figure src={client.assetUrl(b.url)} alt={b.alt} caption={b.caption} />;
- *     case "list":      return <List ordered={b.ordered} items={b.items} />;
+ *     case "list":      return <List ordered={b.ordered} start={b.start} items={b.items} />;
  *     case "quote":     return <Quote>{b.text}</Quote>;
  *     case "code":      return <Code lang={b.lang}>{b.text}</Code>;
  *     case "divider":   return <Hr />;
@@ -55,7 +55,8 @@ export type DocumentBlock =
   | { type: "heading"; level: number; text: string }
   | { type: "paragraph"; text: string }
   | { type: "image"; url: string; alt?: string; caption?: string }
-  | { type: "list"; ordered: boolean; items: string[] }
+  /** `start`: the number an ordered list begins with, when it isn't 1. */
+  | { type: "list"; ordered: boolean; start?: number; items: string[] }
   | { type: "quote"; text: string }
   | { type: "code"; lang?: string; text: string }
   | { type: "divider" };

@@ -112,6 +112,134 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/affiliate-document-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What document templates are made of
+         * @description The placeholders a template can take, and drafts of an invoice and a
+         *     statement of services to start from. Nothing is asked of affiliates until
+         *     you put documents into a form at `PUT /admin/affiliate-forms/legal/{code}`.
+         *     A template is Markdown: headings, lists, tables, bold. A line with a
+         *     `statement.` placeholder is repeated for every monthly statement of the
+         *     payout. Dates are written as `2026-12-31` and months as `2026-12`, unless a
+         *     format follows the placeholder after a colon: `document_date: DD.MM.YYYY`,
+         *     `statement.month: MM.YYYY`. A format is made of `DD`, `MM`, `YYYY` and `YY`
+         *     with dots, slashes, dashes, commas and spaces; any other is refused when
+         *     the form is saved.
+         */
+        get: operations["document_templates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/affiliate-forms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What affiliates fill in
+         * @description The statuses an affiliate may have (`legal`) and the ways to be paid
+         *     (`payout`), each with its fields, the ones switched off included. While a
+         *     part has no active form, affiliates are asked nothing of it.
+         */
+        get: operations["list_forms"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/affiliate-forms/{part}/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set what affiliates fill in
+         * @description Adds a status or a way to be paid, or writes an existing one anew. Details
+         *     already given stay as they are: whoever lacks a field that is required now,
+         *     or chose a form that is switched off, has to complete them before the next
+         *     statement. A form is switched off with `active: false` and is not deleted.
+         *     Audited.
+         */
+        put: operations["save_form"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/affiliate-levels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The affiliate levels
+         * @description The levels in force and the announced ones. While they are off, or before
+         *     any are set, affiliates get the base rates or their own.
+         */
+        get: operations["get_levels"];
+        /**
+         * Set the affiliate levels
+         * @description Replaces all the levels at once, in the program's reward currency. When
+         *     they pay less than those in force for any product and any number of
+         *     actions (a lower rate, a higher threshold, a level removed, the levels
+         *     switched off), the whole set is announced and starts after
+         *     `affiliates.terms_notice_days`; affiliates are told, and until then you can
+         *     cancel it. Otherwise it starts at once. To raise some rates now and lower
+         *     others later, send the raise first. A new set takes the place of an
+         *     announced one, and the set in force sent again changes nothing. Rewards
+         *     already counted keep their amount. Audited.
+         */
+        put: operations["put_levels"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/affiliate-levels/planned": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Cancel the announced levels
+         * @description The levels in force stay. Works until the announced ones start. Audited.
+         */
+        delete: operations["cancel_levels"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/affiliate-materials": {
         parameters: {
             query?: never;
@@ -180,6 +308,403 @@ export type paths = {
         get: operations["material_file"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/affiliate-offer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The affiliate offer
+         * @description Its editions with their dates, whether each made the terms worse, and how
+         *     many affiliates were told of it, accepted it and refused it.
+         */
+        get: operations["get_offer"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/affiliate-offer/editions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publish an edition of the affiliate offer
+         * @description Affiliates get an e-mail within a minute and see the edition in the portal
+         *     with the date it starts. It takes the place of an announced edition that
+         *     has not started. A lower rate needs no edition: it is announced by itself.
+         *     Audited.
+         */
+        post: operations["publish_offer_edition"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/affiliate-offer/editions/{version}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get an edition of the affiliate offer
+         * @description Its text and, for every affiliate, when it was told of the edition, when
+         *     the owner signed in or accepted it, and who refused it. A refusal asks you
+         *     to end the cooperation with `POST /admin/affiliates/{id}/disable`.
+         */
+        get: operations["get_offer_edition"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/affiliate-offer/planned": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Cancel the announced edition of the affiliate offer
+         * @description The edition never starts and the one in force stays. Its number is not
+         *     used again. Audited.
+         */
+        delete: operations["cancel_offer_edition"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/affiliate-payouts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List payouts to affiliates
+         * @description The register of payouts, newest first. `status=formed,failed` are the ones
+         *     to send. Sorts by `created_at`, `due_at` or `gross`.
+         */
+        get: operations["list_affiliate_payouts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/affiliate-payouts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A payout to an affiliate
+         * @description The statements it pays and every attempt to send it. Where to send it is in
+         *     `GET /admin/affiliates/{id}/details/full`.
+         */
+        get: operations["get_affiliate_payout"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/affiliate-payouts/{id}/document-previews/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Preview a document of a payout to an affiliate
+         * @description What a document the platform makes would be if it were made now, before the
+         *     payout is sent or paid. It has no number and is kept nowhere. Every look is
+         *     audited.
+         */
+        get: operations["document_preview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/affiliate-payouts/{id}/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Correct a document the platform made
+         * @description Makes a new version with the same number and date, by the template and the
+         *     affiliate's details of today. The version before it stays in the list and
+         *     doesn't change. It takes a person signed in to the console. Audited.
+         */
+        post: operations["correct_document"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/affiliate-payouts/{id}/documents/{document_id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download a document of a payout to an affiliate
+         * @description One the platform made is an HTML page to print or save as PDF from the
+         *     browser; one the affiliate handed in is the file it sent. Every look is
+         *     audited.
+         */
+        get: operations["document_file"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/affiliate-payouts/{id}/documents/{document_id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept or return a document
+         * @description For what the affiliate handed in. A returned document doesn't count any
+         *     more: if its term is over and it blocks the next payout, payouts wait for a
+         *     new one. One accepted by mistake can be returned too. It takes a person
+         *     signed in to the console. Audited.
+         */
+        post: operations["review_document"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/affiliate-payouts/{id}/outcome": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Say how a transfer ended
+         * @description For a payout marked as sent, once you know for certain: this can't be
+         *     undone. `succeeded` closes the payout with its statements and rewards,
+         *     makes the documents due after it and asks the affiliate for its own.
+         *     After `failed` the payout can be sent again. While you don't know, leave it
+         *     as it is. It takes a person signed in to the console. Audited.
+         */
+        post: operations["finish_affiliate_payout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/affiliate-payouts/{id}/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark a payout as sent
+         * @description The platform sends nothing itself. Mark the payout first, then send the
+         *     `net` of its last transfer through your bank or wallet: from now on nobody
+         *     can send it a second time until you say how it ended. The affiliate bears
+         *     the fee. When the transfer before this one failed by your mistake or the
+         *     provider's, you bear it. If the account or the sum has changed since you
+         *     looked, or a document that has to be there is not, nothing is marked. The
+         *     first time, the platform makes the documents due before the payout: from
+         *     then on they don't change. It takes a person signed in to the console.
+         *     Audited.
+         */
+        post: operations["send_affiliate_payout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/affiliate-payouts/{id}/transfers/{transfer_id}/proof": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download the proof of a transfer
+         * @description The file attached when the transfer's outcome was entered.
+         */
+        get: operations["affiliate_payout_proof"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/affiliate-statements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List affiliates' statements
+         * @description Monthly statements, the last one sent first. `status=submitted` is the
+         *     queue to check. Sorts by `submitted_at`, `review_due_at`, `month` or
+         *     `amount`.
+         */
+        get: operations["list_statements"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/affiliate-statements/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * An affiliate's statement
+         * @description The rewards it is made of and its history.
+         */
+        get: operations["get_statement"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/affiliate-statements/{id}/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer an objection
+         * @description The affiliate reads the answer in the statement's history. To change the
+         *     amount as well, correct the statement. Audited.
+         */
+        post: operations["answer_objection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/affiliate-statements/{id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm a statement
+         * @description The amount now waits to be paid. Once the affiliate's confirmed statements
+         *     reach the payout threshold, they make a payout by themselves, and `payout_id`
+         *     names it. Audited.
+         */
+        post: operations["confirm_statement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/affiliate-statements/{id}/correct": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Correct a statement
+         * @description Changes the amount and tells the affiliate why. The rewards stay as they
+         *     are. It doesn't confirm the statement, and works on a confirmed one too: a
+         *     payout made with it changes along until its money is first sent. Audited.
+         */
+        post: operations["correct_statement"];
         delete?: never;
         options?: never;
         head?: never;
@@ -273,6 +798,95 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/affiliates/{id}/details": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * An affiliate's details
+         * @description Its status and its payout account with the numbers masked, what is missing
+         *     for a statement, and when each was changed and by whom.
+         */
+        get: operations["affiliate_details"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/affiliates/{id}/details/full": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * An affiliate's details in full
+         * @description The status and the payout account in force, with nothing masked, to pay the
+         *     affiliate and to make its documents. Every look is audited.
+         */
+        get: operations["affiliate_details_in_full"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/affiliates/{id}/disable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * End the cooperation with an affiliate
+         * @description Its links and codes stop at once, and it can't make new ones; its owner is
+         *     told, with the reason. Only cards
+         *     paid for and issued before this moment bring it a reward: those keep the
+         *     rest of their hold and the usual rules of cancelling. What is confirmed is
+         *     paid whatever the threshold. The affiliate still sees its history, sends
+         *     its last statements, objects to corrections, hands in documents and
+         *     changes its details. Audited.
+         */
+        post: operations["disable_affiliate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/affiliates/{id}/enable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take the cooperation up again
+         * @description The links and codes that worked before the affiliate was switched off work
+         *     again. Cards paid for or issued while it was off bring no reward. Audited.
+         */
+        post: operations["enable_affiliate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/affiliates/{id}/links/{code}": {
         parameters: {
             query?: never;
@@ -304,12 +918,37 @@ export type paths = {
         get?: never;
         /**
          * Set an affiliate's rate
-         * @description The affiliate's own rate for one product, used in place of the
-         *     product's base rate. Rewards already counted keep their amount.
+         * @description The affiliate's own rate for one product, used in place of its level's and
+         *     the product's base rate, higher or lower. Rewards already counted keep their
+         *     amount. When the affiliate gets less by it than it has now, the change is
+         *     announced and starts after `affiliates.terms_notice_days`: the affiliate is
+         *     told, and until then you can cancel it. Any other change starts at once.
+         *     Either takes the place of an announced one; sending the rate in force
+         *     again changes nothing. The dates are in the affiliate's `rates`.
          */
         put: operations["set_individual_rate"];
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/affiliates/{id}/rates/{product_id}/planned": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Cancel an announced change of an affiliate's rate
+         * @description The rate in force stays. Works until the change starts. Audited.
+         */
+        delete: operations["cancel_individual_rate"];
         options?: never;
         head?: never;
         patch?: never;
@@ -335,6 +974,104 @@ export type paths = {
          *     the moment the affiliate adds it. Audited.
          */
         patch: operations["review_site"];
+        trace?: never;
+    };
+    "/v1/admin/affiliates/{id}/tracker": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * An affiliate's ad tracker
+         * @description Where the affiliate's events go, with which parameters, and which events.
+         */
+        get: operations["get_tracker"];
+        /**
+         * Set up an affiliate's ad tracker
+         * @description Each event of the affiliate's customers goes to the tracker as a GET request
+         *     to the address with the parameters added. The values may have these
+         *     placeholders: `{event_id}`, the event's number, the same however many times
+         *     it is sent; `{event}`, one of `registration`, `first_card`,
+         *     `reward_confirmed` and `reward_cancelled`; `{time}`, when it happened, in
+         *     seconds since 1970; `{click_id}`, the affiliate's label from the link the
+         *     customer came by; `{product}`, the card; `{amount}` and `{currency}` of the
+         *     reward; `{client_id}`, a random reference of the customer. What an event
+         *     doesn't have is empty. Only events that happen from now on are sent, and one
+         *     queued already goes to the address it was queued for. Audited.
+         */
+        put: operations["put_tracker"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/affiliates/{id}/tracker/deliveries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What was sent to an affiliate's ad tracker
+         * @description The events queued for the tracker, newest first, with what was sent and how
+         *     it went. Tests are here too.
+         */
+        get: operations["list_deliveries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/affiliates/{id}/tracker/deliveries/{delivery_id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send a failed event to the tracker again
+         * @description Queues it with a fresh set of tries, to the address and with the parameters
+         *     saved now. The event keeps its number. Audited.
+         */
+        post: operations["retry_delivery"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/affiliates/{id}/tracker/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Test an affiliate's ad tracker
+         * @description Queues a made-up event with the saved address and parameters, whether or not
+         *     sending is on. It has a number of its own, the customer `000000000000`, and
+         *     for all but a registration the product `Test` and a reward of 1. How it went
+         *     shows in the deliveries within a few seconds. Audited.
+         */
+        post: operations["test_tracker"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/v1/admin/api-tokens/{id}/calls": {
@@ -502,6 +1239,53 @@ export type paths = {
          * @description Deprecated: use `POST /admin/documents/{id}/broadcast-draft`. Kept for one release.
          */
         post: operations["broadcast_draft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/bot-files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the bot's photos and videos
+         * @description The files uploaded for the bot's greeting and reminders, and what a new
+         *     one can be. A file no message has used for a day is deleted.
+         */
+        get: operations["list_bot_files"];
+        put?: never;
+        /**
+         * Upload a photo or a video for the bot
+         * @description A JPEG or PNG photo up to 10 MB, or an MP4 video up to 50 MB. A photo's
+         *     width and height together can be at most 10000 pixels, and one side at
+         *     most 20 times the other. People see the file once its `id` is saved in
+         *     `file` of the greeting (`bot.start.greeting`) or of a reminder
+         *     (`bot.start.reminders`). An upload not saved in either within a day is
+         *     deleted. Audited.
+         */
+        post: operations["upload_bot_file"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/bot-files/{id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download a photo or a video of the bot */
+        get: operations["bot_file_content"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2350,9 +3134,10 @@ export type paths = {
         head?: never;
         /**
          * Update a connector
-         * @description Changes the connector's URL, its status, and for a funding connector
-         *     where its top-ups may land (`funder_mode`), which payment methods it
-         *     takes and who may use them (`access_mode`, `access_methods`). At least
+         * @description Changes the connector's name (`display_name`), its URL, its status, and for a funding connector
+         *     whether it takes new payments (`accepts_new_payments`), where its
+         *     top-ups may land (`funder_mode`), which payment methods it takes and who
+         *     may use them (`access_mode`, `access_methods`). At least
          *     one field must be present. The change takes effect immediately.
          */
         patch: operations["patch_connector"];
@@ -2366,10 +3151,12 @@ export type paths = {
             cookie?: never;
         };
         /**
-         * Get a card connector's provider balances
-         * @description Returns the balances of the accounts the platform holds with the card
+         * Get a connector's provider balances
+         * @description Returns the balances of the accounts the platform holds with the
          *     provider: what is available on each and, where the provider reports it,
-         *     what is on its way. Empty for providers that have no account balance
+         *     what is on its way. For a provider users' payments from the balance go
+         *     through, what those not finished yet may take is off the available sum
+         *     already. Empty for providers that have no account balance
          *     concept. The provider is asked at most once every 15 seconds per
          *     connector, so the numbers can be up to 15 seconds old. Operator-only.
          */
@@ -2526,7 +3313,9 @@ export type paths = {
          *     then on quotes and deposits through that method follow the row; a
          *     `markup` row puts the fee into the rate the user sees, a `commission`
          *     row charges it as a line of its own. Deposits already made keep the
-         *     terms they were made under.
+         *     terms they were made under. While the connector is a terminal of a
+         *     funding route for this method, the route's terms are used instead and
+         *     these wait until it leaves the route.
          */
         put: operations["put_deposit_pricing"];
         post?: never;
@@ -2773,10 +3562,72 @@ export type paths = {
             path?: never;
             cookie?: never;
         };
-        /** Get a deposit */
+        /**
+         * Get a deposit
+         * @description The deposit as the list shows it, and in `attempts` every terminal its
+         *     payment was offered to: why it was asked, the provider's ids to quote to
+         *     it, what it answered, the notifications it sent and the refunds that went
+         *     through it.
+         */
         get: operations["get_deposit"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/deposits/{id}/attempts/{attempt_id}/credit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Credit a second payment to the client
+         * @description For an attempt whose `status` is `paid_again`: instead of sending the
+         *     payment back, puts it on the client's wallet, at the rate and with the
+         *     commission of the deposit. A promo code and bonuses of the deposit are not
+         *     applied again. For a deposit meant for a card the money goes to the wallet
+         *     too.
+         *
+         *     A second payment is either credited or sent back, once. If the request
+         *     fails half-way, send it again: the money is credited once.
+         */
+        post: operations["credit_second_payment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/deposits/{id}/attempts/{attempt_id}/refund": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send a second payment back
+         * @description For an attempt whose `status` is `paid_again`: the client paid the same
+         *     deposit through another terminal as well, and this payment was not
+         *     credited. It goes back to the payer whole, through the terminal it came by.
+         *     The client's balance is not touched.
+         *
+         *     A second payment is either sent back or credited, once. When the provider
+         *     answers later, `refund_status` stays `pending`; sending the same request
+         *     again repeats the same refund and never makes another one. When the
+         *     provider refuses, `refund_status` is `failed` and both actions are open
+         *     again.
+         */
+        post: operations["refund_second_payment"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3516,6 +4367,8 @@ export type paths = {
          *     Closing an item about money that came back on a closed card also means
          *     the platform won't book that money any more, and closing one about a card
          *     sold after its issuer had closed it means its price won't be returned.
+         *     Closing one about a second payment of a deposit means it was settled some
+         *     other way: it can't be sent back or credited from here after that.
          */
         post: operations["resolve_compensation"];
         delete?: never;
@@ -3540,9 +4393,17 @@ export type paths = {
          *     closed card and wasn't booked. `return_money` returns the price of a stock
          *     card that was sold after its issuer had closed it: `amount` goes to the
          *     organization's balance or to the person's wallet, bonuses go back as
-         *     bonuses. Either takes effect once, however often it is asked for. When it
-         *     goes through, the item closes by itself. When it doesn't, the item stays
-         *     open. It takes `settlements.write`, the finance permission. Audited.
+         *     bonuses. `credit_refund` credits `amount`, a shop's old refund found on a
+         *     closed card, to the organization's balance; when `question` is
+         *     `price_returned` it goes back to the platform, less what the organization
+         *     had added to the card. Send the `context.question` you decided on in the
+         *     body: it is required for `credit_refund`, and other items need no body. If
+         *     the item asks another question by now, for example because the card's price
+         *     was returned meanwhile, nothing is credited: the answer is 409
+         *     `question_changed`, and the item shows the current question. Each takes effect once, however often it is asked
+         *     for. When it goes through, the item closes by itself. When it doesn't, the
+         *     item stays open. It takes `settlements.write`, the finance permission.
+         *     Audited.
          */
         post: operations["retry_compensation"];
         delete?: never;
@@ -3818,8 +4679,8 @@ export type paths = {
         };
         /**
          * List webhooks that ran out of attempts
-         * @description Webhooks to merchants and organizations that failed every attempt, newest
-         *     first.
+         * @description Webhooks to merchants and organizations, and events to affiliates' ad
+         *     trackers, that failed every attempt, newest first.
          */
         get: operations["list_webhooks"];
         put?: never;
@@ -3847,6 +4708,122 @@ export type paths = {
          */
         post: operations["retry_webhook"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/funding-routes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List funding routes
+         * @description A funding route is one way to top up for the person, with several funding
+         *     connectors, its terminals, behind it. Each entry has the route's terms,
+         *     its terminals with their shares, and whether each terminal takes payments
+         *     right now.
+         */
+        get: operations["list_funding_routes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/funding-routes/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Create or replace a funding route
+         * @description While a route is on, `GET /me/funding-options` shows it as one way to top
+         *     up and leaves its terminals out, for the route's method. A top-up, a
+         *     quote or a card order that names a terminal's slug goes through the route
+         *     all the same.
+         *
+         *     The route decides the price, the currency, the rate source, the quote
+         *     lifetime, the limits, the access and the verification level. What its
+         *     connectors have of their own for this method is not used: it stays
+         *     stored and works again once the connector leaves the route or the route
+         *     is switched off. The level comes from the `verification.require.methods`
+         *     setting, under the route's code. Access given to a connector, by an
+         *     operator, a promo code or a plan, opens the route it is a terminal of.
+         *
+         *     The terminal is picked when the deposit is made. Terminals that take no
+         *     new payments, have just been failing or don't take the amount are left
+         *     out, and one of the rest is drawn at random by their shares. A terminal
+         *     with a share of 0 is never drawn. With none left the top-up is refused
+         *     before anything is charged.
+         *
+         *     When the terminal makes no payment, the next one in the order of
+         *     `terminals` is asked, each one once per deposit; here a terminal with a
+         *     share of 0 is asked too. A terminal that refused the payer stops this. When
+         *     its answer is lost, the payment may exist, so the platform asks it what
+         *     happened and goes nowhere else until it knows. `switch_at_risk` changes
+         *     that: the next terminal is asked right away, and the payer may ask for
+         *     another way to pay a link they already have. A client who then pays twice
+         *     is credited once, and the second payment waits for an operator in Failed
+         *     tasks. Switching it on needs `accept_double_payment_risk: true`.
+         *
+         *     `rules` give some payments shares of their own, by the amount, the
+         *     country of the payer's address, the device, the system and whether they
+         *     pay on the site or in the Mini App. They are asked in order and the first
+         *     one that matches decides; when none of its terminals can take the
+         *     payment, the general shares do. What is unknown about a payment meets no
+         *     condition. The country is known only while `marketing.geo.enabled` is on.
+         *     The name of the rule that matched is kept with the deposit, in
+         *     `route_choice` of `GET /admin/deposits`.
+         *
+         *     `history` picks the terminal by the client's own earlier payments at the
+         *     terminals of the route, over the last `days`. With `keep` on, a client
+         *     whose last `keep_after` payments at a terminal were all paid goes back to
+         *     it; when that holds for several, to the one they used last. With `leave`
+         *     on, a client whose last `leave_after` payments at a terminal all failed is
+         *     sent to one of the others, by their shares. A failure is a decline by the
+         *     bank or the provider, or a terminal that made no payment. A payment the
+         *     client let expire or cancelled, and a provider's refusal of the client
+         *     themself, count neither way.
+         *
+         *     `rules` are stronger: `history` is asked only when none of them decided,
+         *     in place of the draw by general shares. It never picks a terminal that is
+         *     closed, failing, doesn't take the amount or has a general share of 0, and
+         *     it is not asked when only one terminal is left to pick from. Once
+         *     `max_percent` of the route's last 100 payments were picked by history, the
+         *     new one included, payments go by the shares until there is room again; a
+         *     few payments made at the same moment may go over it. On a new route the
+         *     share needs some payments first: with 20 percent, the fifth one is the
+         *     earliest that history may direct. `GET /admin/metrics/terminals` shows
+         *     these payments apart from the ones spread by shares.
+         *
+         *     Saving a route doesn't touch quotes that haven't expired: each is
+         *     honoured at the rate it was made with. A quote made for a connector
+         *     before it joined the route is honoured by the route too. Limits, access
+         *     and terminals are checked as they are when the deposit is made. Once a
+         *     route is switched off or deleted, its quotes can't be used and the person
+         *     asks for a new one. Payments already started go on with their terminal.
+         *
+         *     A connector can be in one route per method. The change is audited with
+         *     the route before and after it.
+         */
+        put: operations["put_funding_route"];
+        post?: never;
+        /**
+         * Delete a funding route
+         * @description Only a route no payment came by can be deleted; switch any other off.
+         *     Its terminals become ways to top up of their own again, and the access
+         *     given to the route by its code is taken back.
+         */
+        delete: operations["delete_funding_route"];
         options?: never;
         head?: never;
         patch?: never;
@@ -4358,9 +5335,12 @@ export type paths = {
          *     format (`utm_medium`) or creative (`utm_content`), or one platform split
          *     by campaign or source. A visit counts under its own tags, a person under
          *     the tags of the visit their sign-up is credited to. What has no such tag
-         *     is on a line of its own, so the lines add up to the total. Spend and
-         *     clicks are not split by tags: they are in the total only, and not there
-         *     either when one platform is picked.
+         *     is on a line of its own, so the lines add up to the total.
+         *
+         *     Spend is known by platform where an entry names it. While a campaign has
+         *     spend no platform claims, its platforms show only what is known, with no
+         *     price and no coverage, and `spend_gaps` says why. Once the spend is split
+         *     in full they are counted. Formats and creatives have no spend.
          */
         get: operations["report_tags"];
         put?: never;
@@ -4455,6 +5435,8 @@ export type paths = {
          * @description Spend between two days, thirty by default: entries made by hand that
          *     touch the range, and what each campaign of an ad account cost inside it,
          *     with totals per currency. Spend no campaign claims has a null campaign.
+         *     An entry split between platforms is one line with its parts and what is
+         *     left, and counts once.
          *     The days are in the time zone of the marketing reports, which the answer
          *     names.
          */
@@ -4464,9 +5446,16 @@ export type paths = {
          * Enter spend by hand
          * @description A placement on one day or over a period, for a source filled by hand.
          *     The amount and the fees are spread evenly over the days, to the cent;
-         *     cents that don't divide go to the first days. A campaign takes one entry
-         *     per day, and a campaign that gets its spend from an ad account takes
-         *     none. Audited.
+         *     cents that don't divide go to the first days.
+         *
+         *     The sum can be common to a campaign, belong to one platform in it
+         *     (`utm_source`), or come split between platforms (`parts`). Entries of
+         *     different platforms can cover the same days. A sum that is common, or not
+         *     split in full, shares its days with no other entry of the campaign, so
+         *     the same money isn't entered twice. When the parts add up to more than
+         *     the sum, the entry is saved and `split.exceeds_total` warns about it. A
+         *     campaign that gets its spend from an ad account takes none by hand.
+         *     Audited.
          */
         post: operations["create_spend"];
         delete?: never;
@@ -4498,8 +5487,11 @@ export type paths = {
         head?: never;
         /**
          * Correct a spend entry
-         * @description Changes any field; the days are spread again. The audit log keeps what
-         *     the entry was and what it became, with who changed it and when.
+         * @description Changes any field; the days are spread again. Send `parts` to say how a
+         *     sum entered earlier went between platforms: the sum stays as it was,
+         *     whatever the parts, and what they don't take is in
+         *     `split.not_split_amount` and `split.not_split_fees`. The audit log keeps
+         *     what the entry was and what it became, with who changed it and when.
          */
         patch: operations["update_spend"];
         trace?: never;
@@ -4848,7 +5840,9 @@ export type paths = {
         /**
          * List a merchant's payment connectors
          * @description Returns the merchant's cascade, ordered by priority with the lowest value
-         *     first. Use the assign endpoint to change a priority.
+         *     first. Use the assign endpoint to change a priority. When the merchant has
+         *     shares (`GET /admin/merchants/{id}/routing`), they pick who is asked first,
+         *     and the priority decides who comes next.
          */
         get: operations["list_acquirers"];
         put?: never;
@@ -5129,6 +6123,63 @@ export type paths = {
          */
         post: operations["erase_customer"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/merchants/{id}/routing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a merchant's shares
+         * @description How the merchant's payments are shared out between its payment
+         *     connectors, and whether each connector takes payments right now. For a
+         *     merchant without shares `by_shares` is false and every share is 0.
+         */
+        get: operations["get_merchant_routing"];
+        /**
+         * Set a merchant's shares
+         * @description Shares spread the merchant's payments between its payment connectors: the
+         *     first connector of a payment is drawn at random by them. A connector that
+         *     takes no payments or has just been failing is left out of the draw. When
+         *     no connector with a share is left, the payment goes by priority, so shares
+         *     never cause a refusal.
+         *
+         *     Only the first connector is drawn. When it declines the payment or makes
+         *     none, the others are asked in the order of priority, each one once,
+         *     connectors with a share of 0 included. When its answer is lost, the
+         *     payment stays with it until the platform knows what happened, the same as
+         *     without shares. A request repeated with its `Idempotency-Key` keeps the
+         *     connector it has, whatever the shares are by then.
+         *
+         *     `rules` give some payments shares of their own. They are asked in order
+         *     and the first one that matches decides; when none of its connectors can
+         *     take the payment, the general shares do. A merchant's payment comes from
+         *     the merchant's server, so little is known about the payer. The amount is
+         *     always known, but a rule's amounts are compared only with payments in
+         *     `amount_currency`. The country is the one of the billing address, when the
+         *     merchant sent it as a two-letter code. The device, the system and the
+         *     platform are never known. A condition on something unknown is not met, so
+         *     a rule with `devices`, `systems` or `platforms` matches no payment.
+         *
+         *     The merchant isn't told about shares and can't see or change them. They
+         *     are kept when a connector is taken away from the merchant, and count again
+         *     if it is assigned back. The change is audited with the shares before and
+         *     after it.
+         */
+        put: operations["put_merchant_routing"];
+        post?: never;
+        /**
+         * Remove a merchant's shares
+         * @description The merchant's payments go by the priority of its connectors again.
+         *     Payments already started stay where they are.
+         */
+        delete: operations["delete_merchant_routing"];
         options?: never;
         head?: never;
         patch?: never;
@@ -5588,6 +6639,47 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/metrics/merchant-terminals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Terminal figures of merchants' payments
+         * @description How each payment connector takes the payments of a merchant, or of all
+         *     merchants, over a period. The fields are the ones of
+         *     `GET /admin/metrics/terminals`: where they speak of a top-up, read a
+         *     merchant's payment.
+         *
+         *     `terminals` counts every connector a payment was offered to, with the
+         *     first tries apart from the ones after a refusal. `orders` counts
+         *     payments. A payment no connector was asked to take is not here.
+         *
+         *     A payment that failed after the connector had taken it is in
+         *     `failed_other`: the connector doesn't say whether it was declined or left
+         *     unpaid. `declined` counts the ones refused at once. Second payments and
+         *     `expired` are always 0. For payments made before the platform kept the
+         *     history of tries, only the connector that had the payment last is known,
+         *     and it counts as the first try.
+         *
+         *     By `picked_by`, `no_route` is a merchant without shares, served in the
+         *     order of priority. `order` is a connector that came after another one, or
+         *     a first one taken by priority because none with a share could take the
+         *     payment. The country is the one of the billing address the merchant sent.
+         *     The device, the system, the platform and the payer's bank are never known
+         *     for a merchant's payment.
+         */
+        get: operations["merchant_terminals_metrics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/metrics/payments": {
         parameters: {
             query?: never;
@@ -5669,6 +6761,46 @@ export type paths = {
          *     operators are not counted.
          */
         get: operations["signups_metrics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/metrics/terminals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Terminal figures
+         * @description How each terminal takes top-ups over a period: how many were sent to it,
+         *     created, paid, refused and left to expire, how long it took, the money,
+         *     the refunds and what the provider charges.
+         *
+         *     Counting starts when the top-up is created. A person who looked at the
+         *     ways to pay and left before that is not here: the platform doesn't see
+         *     them. Everything that happened to a top-up later, its payment and refunds
+         *     included, is counted in the period it was created in, so the figures of
+         *     recent days still change.
+         *
+         *     `terminals` counts every terminal a top-up was sent to, with the first
+         *     tries apart from the ones after a switch, and the ones directed by the
+         *     client's earlier payments apart from both. `orders` counts top-ups: one
+         *     that went through three terminals is one, paid once.
+         *
+         *     A terminal stands for the bank that receives the money, so there is no
+         *     separate breakdown by that bank. The payer's bank is known only when the
+         *     provider names it, for many only once the payment is made: compare
+         *     amounts by it, not conversion. The country is known only for top-ups made
+         *     while `marketing.geo.enabled` was on. What is unknown makes a row of its
+         *     own with a null `value`.
+         */
+        get: operations["terminals_metrics"];
         put?: never;
         post?: never;
         delete?: never;
@@ -5976,8 +7108,22 @@ export type paths = {
         /**
          * Set an organization's fee method
          * @description `deposit_percent` takes `rate_bps` basis points (200 is 2%) of every
-         *     top-up of the prepay balance when it is credited. `none` turns the fee
-         *     off. Top-ups credited before keep the fee they had. Audited.
+         *     top-up of the prepay balance when it is credited.
+         *
+         *     `topup_steps` leaves the prepay balance alone and charges a fee on top of
+         *     every card top-up. The rate comes from `steps`: each step gives a
+         *     `rate_bps` and the turnover it starts `from`. The turnover is everything the
+         *     organization's cards were topped up with since the first of the month,
+         *     UTC, top-ups confirmed before the method was set included. A top-up pays
+         *     one rate, the one for the turnover before it, even when it crosses into
+         *     the next step. The fee is set aside when the top-up is asked for and
+         *     taken when the card issuer confirms it; a refused top-up gives it back
+         *     and adds nothing to the turnover. Fees are rounded to the cent.
+         *
+         *     `none` turns the fee off. An organization has one method at a time.
+         *     Top-ups finished before keep the fee they had; one that still waits for
+         *     the card issuer is charged by the method in force when the answer comes,
+         *     and never more than was set aside for it. Audited.
          */
         put: operations["put_fee_method"];
         post?: never;
@@ -6448,6 +7594,28 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/payment-methods/{id}/unlink": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Unlink a user's payment method
+         * @description Nothing can be charged from it from this moment, even while the provider
+         *     hasn't confirmed. The user is told that support unlinked it. It can't be
+         *     linked back from here: the user links it again with a top-up. Audited.
+         */
+        post: operations["unlink_by_operator"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/payments": {
         parameters: {
             query?: never;
@@ -6506,12 +7674,140 @@ export type paths = {
          * @description One payment a merchant took through the platform: the amounts, what
          *     cleared and the platform's fee on it, the method, the status and its
          *     times, the acquirer and its ids. With it come the merchant, the payer,
-         *     the refunds and disputes, and the settlement cycle that pays the merchant
-         *     for it.
+         *     the refunds and disputes, the settlement cycle that pays the merchant for
+         *     it, and in `attempts` every connector the payment was offered to.
          */
         get: operations["get_payment"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/payouts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List payments from users' balances
+         * @description What users paid from their balance, newest first: to shops by QR code, and
+         *     to wallets and bank accounts. A payment with `waiting_for_operator` has had no outcome for longer than
+         *     `payouts.answer_wait_minutes` and is settled by hand.
+         */
+        get: operations["list_payouts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/payouts/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sum up payments from users' balances
+         * @description How many payments match the same filters as the list, what users paid per
+         *     currency, fees included, and how many there are in each status.
+         */
+        get: operations["payouts_summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/payouts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One payment from a user's balance
+         * @description With the withdrawal from the card or the charge from the linked payment
+         *     method it was paid from, if any.
+         */
+        get: operations["get_payout"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/payouts/{id}/recipient": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The recipient of a payment, in full
+         * @description For a payment to a wallet or an account: what the user filled in and the
+         *     name the payment provider gave, to check the payment with the provider.
+         *     Details the provider marks secret stay masked for everybody. Every look is
+         *     written to the audit log. It takes a person signed in to the console.
+         */
+        get: operations["get_payout_recipient"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/payouts/{id}/settle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Settle a payment nobody answered about
+         * @description For a payment with `waiting_for_operator`. Check it with the provider
+         *     first: this can't be undone. The provider is asked once more before the
+         *     decision counts, and if it answers now, its answer is used and you get 409
+         *     `answered`.
+         *
+         *     `paid` takes the held money off the platform's books and closes the
+         *     payment. `not_paid` gives all of it back to the user's balance. While the
+         *     money is still being taken off a card, `withdrawn` puts it on the balance
+         *     and the payment goes on if the code can still be paid; `not_withdrawn`
+         *     leaves it on the card and closes the payment.
+         *
+         *     While the bank hasn't said whether it charged a linked payment method,
+         *     there is one decision, `not_charged`: it closes the payment and moves
+         *     nothing. If the bank did take the money, leave the payment as it is: it
+         *     goes on by itself once the top-up in `deposit_id` is confirmed. A
+         *     confirmation that comes after `not_charged` puts the money on the user's
+         *     balance, and nothing is paid from it. `answered` then means the bank has
+         *     just said how the charge ended.
+         *
+         *     A later answer from the provider that says the opposite moves nothing and
+         *     opens an item in Failed tasks. It takes a person signed in to the console;
+         *     an API token can't settle a payment.
+         */
+        post: operations["settle_payout"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7112,6 +8408,27 @@ export type paths = {
         patch: operations["patch_product"];
         trace?: never;
     };
+    "/v1/admin/storefront/products/{id}/affiliate-reward/planned": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Cancel an announced change of a base rate
+         * @description The product's base rate in force stays. Works until the change starts.
+         *     Audited.
+         */
+        delete: operations["cancel_base_rate"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/storefront/products/{id}/holder-pool": {
         parameters: {
             query?: never;
@@ -7308,6 +8625,31 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/storefront/products/{id}/stock/cards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List a product's stock cards
+         * @description The cards waiting in the product's stock and those held for an
+         *     organization's order, newest first. Each says whether an organization
+         *     can buy it, every reason why not, when the provider last confirmed its
+         *     balance and where the next check stands. `state` gives the cards behind
+         *     one counter of the stock; a card with several reasons is behind each of
+         *     them. Card details are never returned.
+         */
+        get: operations["list_stock_cards"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/storefront/sync": {
         parameters: {
             query?: never;
@@ -7464,10 +8806,11 @@ export type paths = {
         };
         /**
          * All money movements
-         * @description Card operations, card reloads, merchants' payments, refunds and top-ups in
-         *     one list, newest first, a page at a time. Each kind is included when you
+         * @description Card operations, card reloads, merchants' payments, refunds, top-ups and
+         *     payments from users' balances in one list, newest first, a page at a time. Each kind is included when you
          *     may read it: card operations and reloads with `cards.read`, payments with `payments.read`,
-         *     refunds with `refunds.read`, top-ups with `deposits.read`. Open a row in
+         *     refunds with `refunds.read`, top-ups with `deposits.read`, payments from
+         *     the balance with `payouts.read`. Open a row in
          *     its own list for the full details. Filter by kind, status, user, period
          *     or amount; the filters hold on every page. The feed is always newest
          *     first: it takes no `sort` and has no summary.
@@ -7901,7 +9244,8 @@ export type paths = {
          * @description Answers a user's request to delete their data. What the platform is not
          *     obliged to keep is deleted now: where they came from, mailings, the
          *     inbox, notification settings and devices, sessions, one-time codes, the
-         *     second factor, the Telegram link, access given to ways of paying, the
+         *     second factor, the Telegram link, linked payment methods, access given to
+         *     ways of paying, the
          *     phone and other profile details. Identity checks are deleted at the
          *     verification provider; the record that they took place stays.
          *     Every consent still standing is withdrawn. Money records, the signature
@@ -7929,8 +9273,9 @@ export type paths = {
          * Export a user's data
          * @description Everything the platform holds about the user, as one JSON file: profile,
          *     consents, sign-ins and the signature journal, sessions, the security log,
-         *     wallet, deposits, cards without their numbers, card top-ups, transfers
-         *     and operations, receipts, codes, notifications, where they came from, the
+         *     wallet, deposits, linked payment methods, payments from the balance, cards without their numbers,
+         *     card top-ups, transfers and operations, receipts, codes, notifications,
+         *     where they came from, the
          *     regions their sign-up, top-ups and cards came from, the mailings they
          *     got and their identity checks. Use it to answer a user's request for their data.
          *     Each list holds at most 50,000 rows; a list that was cut short is named
@@ -8036,7 +9381,17 @@ export type paths = {
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Change a user's notification preferences
+         * @description Changes only what is sent, so it doesn't undo what the user is changing
+         *     at the same moment. Advertising can be switched off but not on: that
+         *     takes the user's own consent. Switching it off is recorded in the user's
+         *     consent journal as a withdrawal from `hub`, and for email it also takes
+         *     the user off the mailing list, like the link in the emails. Security and
+         *     money notices still go to at least one channel when any is available,
+         *     whatever the switches say. Audited, with each switch before and after.
+         */
+        patch: operations["admin_patch_preferences"];
         trace?: never;
     };
     "/v1/admin/users/{id}/notifications": {
@@ -8053,6 +9408,28 @@ export type paths = {
          *     where.
          */
         get: operations["admin_list_notifications"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/users/{id}/payment-methods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A user's linked payment methods
+         * @description Every bank account and card the user linked, unlinked and failed ones
+         *     included, newest first. Only the user charges the `one_click` ones; `recurring`
+         *     ones pay for the user's subscription.
+         */
+        get: operations["user_payment_methods"];
         put?: never;
         post?: never;
         delete?: never;
@@ -8222,6 +9599,28 @@ export type paths = {
          * @description Removes the user from their tier. Audited.
          */
         delete: operations["cancel_user_subscription"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/users/{id}/subscription/autopay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How a user's subscription is paid
+         * @description Whether the plan's fee may be charged from a linked payment method, where
+         *     the fee of the running period came from, and every charge with the reason it
+         *     was refused.
+         */
+        get: operations["user_autopay"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -8734,6 +10133,58 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/v1/affiliates/me/details": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Your details and payout account
+         * @description Who you are for the documents and where your payouts go: what can be chosen
+         *     and has to be filled in, what you gave, and what is missing before a
+         *     statement can be sent. Links, codes and accruals work without any of it.
+         *     For the owner only.
+         */
+        get: operations["my_details"];
+        put?: never;
+        /**
+         * Change your details or payout account
+         * @description Checks the values and sends a six-digit code to your sign-in address.
+         *     Nothing changes until you send the code to
+         *     `POST /affiliates/me/details/confirm`. A new request for the same part takes
+         *     the place of the one before it. For the owner only.
+         */
+        post: operations["change_details"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/affiliates/me/details/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign a change of your details
+         * @description Takes the code from the e-mail. From then on the new details are in force;
+         *     payouts already on their way keep the account they were made with. A code
+         *     works once, for 5 minutes, and takes 5 tries.
+         */
+        post: operations["confirm_details"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/affiliates/me/journal": {
         parameters: {
             query?: never;
@@ -8751,6 +10202,32 @@ export type paths = {
          *     With `format=csv`, every row for the period and filters as one file.
          */
         get: operations["my_journal"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/affiliates/me/levels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Your level
+         * @description The levels of the program, your affiliate's level this month and how far
+         *     the next one is. An action is a reward whose hold ended without being
+         *     cancelled. The actions of a calendar month (UTC) set the level for the
+         *     whole next month, so after a weaker month the level can fall: that is how
+         *     the levels work, and it is not announced ahead. A change of the levels
+         *     themselves that pays less is: it shows in `planned` with its date. Where
+         *     you have a rate of your own, it applies in place of the level's.
+         */
+        get: operations["my_levels"];
         put?: never;
         post?: never;
         delete?: never;
@@ -8829,6 +10306,160 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/v1/affiliates/me/notification-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Your notification settings
+         * @description What concerns your affiliate itself (the application, statements, payouts,
+         *     documents and terms) goes to the owner in the portal and by e-mail, and in
+         *     Telegram once it is linked; that can't be switched off. Here you choose
+         *     whether to hear of what your customers do.
+         */
+        get: operations["get_settings"];
+        /**
+         * Choose what you hear of your customers
+         * @description Switches each event on or off for each channel; one left out is off. The
+         *     owner hears of all the affiliate's customers, a member of those their own
+         *     links and codes brought. The events come together, one message an hour at
+         *     most, counted from when you switched them on. Your statistics don't depend
+         *     on any of this.
+         */
+        put: operations["put_settings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/affiliates/me/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Your notifications in the partner portal
+         * @description Everything we told you, newest first, with a cursor for the next page, and
+         *     how many you haven't read. `href` is the portal's page a message is about.
+         */
+        get: operations["list_notifications"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/affiliates/me/notifications/read-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark every notification in the partner portal as read */
+        post: operations["mark_all_read"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/affiliates/me/notifications/{id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark a notification in the partner portal as read */
+        post: operations["mark_read"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/affiliates/me/offer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The offer you work by
+         * @description Its editions, newest first: the one in force, the one that is announced
+         *     with the date it starts, and the earlier ones. The edition in force
+         *     applies to everyone from its date. Signing in after that date accepts it,
+         *     unless the owner has refused it. Rewards you already have keep their
+         *     amounts whatever the edition.
+         */
+        get: operations["my_offer"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/affiliates/me/offer/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Accept or refuse an edition of the offer
+         * @description A refusal tells us that you want to end the cooperation. It changes
+         *     nothing by itself: the edition still applies from its date until we switch
+         *     your affiliate off, and what you earned before is paid. You can take a
+         *     refusal back by accepting. For the owner only.
+         */
+        put: operations["answer_offer"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/affiliates/me/offer/editions/{version}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read an edition of the offer
+         * @description Any edition from `GET /affiliates/me/offer`, the announced one and the
+         *     earlier ones included.
+         */
+        get: operations["my_offer_edition"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/affiliates/me/offers": {
         parameters: {
             query?: never;
@@ -8840,10 +10471,99 @@ export type paths = {
          * The offers
          * @description Every product the storefront sells that is open to affiliates, with what
          *     the affiliate gets for a new customer who buys it and what the
-         *     affiliate's promo code takes off its price. Open once the application is
+         *     affiliate's promo code takes off its price. A lower reward is announced
+         *     with the date it starts. Open once the application is
          *     approved.
          */
         get: operations["offers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/affiliates/me/payouts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Your payouts
+         * @description Once your confirmed statements add up to the threshold, a payout is made by
+         *     itself; you don't ask for it. `gross` is the sum of the statements, `fee`
+         *     the transfer fees you bear, `net` what you get. For the owner only.
+         */
+        get: operations["my_payouts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/affiliates/me/payouts/{id}/document-previews/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Preview a document
+         * @description What a document the platform makes will look like, by your details and the
+         *     payout as they are now. It has no number yet: the document itself is made
+         *     when the payout is sent or paid. For the owner only.
+         */
+        get: operations["my_document_preview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/affiliates/me/payouts/{id}/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hand in a document
+         * @description A signed document or a receipt for one of your payouts. It counts at once:
+         *     a payout that waited for it only can be sent. An operator may return it
+         *     with a reason, and then a new one is needed. Until it is accepted, you can
+         *     send another in its place. For the owner only.
+         */
+        post: operations["hand_in"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/affiliates/me/payouts/{id}/documents/{document_id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download a document of a payout
+         * @description One the platform made is an HTML page to print or save as PDF from the
+         *     browser; one you handed in is the file you sent. For the owner only.
+         */
+        get: operations["my_document_file"];
         put?: never;
         post?: never;
         delete?: never;
@@ -8879,6 +10599,77 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/v1/affiliates/me/statements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Your monthly statements
+         * @description Once a month is over, you send a statement for it, whatever its sum. It
+         *     holds the rewards whose hold ended in that month (UTC). A reward confirmed
+         *     after the statement of its month had been sent goes into the next one. For
+         *     the owner only.
+         */
+        get: operations["my_statements"];
+        put?: never;
+        /**
+         * Send a monthly statement
+         * @description Sends one of the months from `open` to be checked. You don't have to send
+         *     it again if the amount is corrected. For the owner only.
+         */
+        post: operations["send_statement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/affiliates/me/statements/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One of your statements
+         * @description The rewards in it and its history: corrections with their reasons, your
+         *     objections and the answers. For the owner only.
+         */
+        get: operations["my_statement"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/affiliates/me/statements/{id}/objection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Object to a correction
+         * @description Says why you disagree with the corrected amount. The answer appears in the
+         *     statement's history. Until it is there, you can't send another objection.
+         *     You can object after the statement is confirmed too. For the owner only.
+         */
+        post: operations["object"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/affiliates/me/summary": {
         parameters: {
             query?: never;
@@ -8901,6 +10692,34 @@ export type paths = {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/affiliates/me/telegram-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Get a link to connect Telegram
+         * @description Opens our bot in Telegram; once you press Start there, our messages come to
+         *     that chat too, and `telegram` in your notification settings is filled in.
+         *     It replaces the Telegram you linked before. A new link replaces the
+         *     previous one. A customer account you may have with the same Telegram is not
+         *     touched.
+         */
+        post: operations["link_telegram"];
+        /**
+         * Unlink Telegram
+         * @description Messages stop coming to Telegram; the portal and e-mail stay.
+         */
+        delete: operations["unlink_telegram"];
         options?: never;
         head?: never;
         patch?: never;
@@ -10629,8 +12448,9 @@ export type paths = {
          * Give or withdraw a consent
          * @description Only the optional consents change here: `marketing`,
          *     `cookies_analytics`, `holder_data_transfer`,
-         *     `dispute_documents_transfer`, `identity_verification` and
-         *     `biometric_processing`. Withdrawing `marketing` turns advertising off in
+         *     `dispute_documents_transfer`, `identity_verification`,
+         *     `biometric_processing`, `payment_method_linking` and `recurring_charges`.
+         *     Withdrawing `marketing` turns advertising off in
          *     every channel at once; giving it turns on advertising by e-mail.
          *
          *     `holder_data_transfer` lets your real personal details go to the card
@@ -10650,6 +12470,13 @@ export type paths = {
          *     withdrawn while a check that looks at your face is still going on (409
          *     `face_check_in_progress`). `identity_verification` can be withdrawn at
          *     any time; a check that's already going on isn't stopped by it.
+         *
+         *     `payment_method_linking` lets you top up from a linked payment method
+         *     without going to the bank; it is given by sending `save_payment_method`
+         *     with a top-up. Withdrawing it unlinks them at once. `recurring_charges` is a
+         *     separate consent, to charges for your subscription; it is given with `PUT
+         *     /me/subscription/autopay`. Withdrawing it stops those charges at once and
+         *     leaves the payment method linked.
          *
          *     A request that changes nothing records nothing, except a consent given
          *     for a card (`card_id`), which is recorded every time.
@@ -10722,6 +12549,63 @@ export type paths = {
          */
         get: operations["me_list_deposits"];
         put?: never;
+        /**
+         * Create a deposit
+         * @description Starts a top-up through a funding connector. When the connector confirms
+         *     right away the wallet is credited in the same call; otherwise the deposit
+         *     comes back `pending` or `redirect_required` and is confirmed later. With
+         *     `redirect_required`, send the user to `redirect_url`; the provider brings
+         *     them back to `metadata.return_url` once they are done, and the deposit
+         *     turns `confirmed` or `failed` on its own. Poll `GET /me/deposits/{id}`
+         *     for the final state.
+         *
+         *     Some ways of paying by SBP come with `sbp_payment_url`, the payment link
+         *     itself: `https://`, or the address of a bank's app (`bank` and twelve
+         *     digits, then `://`). Draw it as a QR code on a computer and open it on a
+         *     phone, and there is no need for `redirect_url`. It can be paid until
+         *     `sbp_expires_at` (no such field: the provider names no end). After that
+         *     the deposit comes without the link and keeps `sbp_expires_at`, so offer
+         *     to start a new payment instead.
+         *
+         *     A deposit made through a funding route has the route's code in
+         *     `route_code`, and `connector_slug` names the connector behind it that took
+         *     the payment. Match it with `GET /me/funding-options` by `route_code` when
+         *     it is there. When that connector can't make a payment, the next one of the
+         *     route is asked in the same call, so `connector_slug` may differ from one
+         *     deposit to the next.
+         *
+         *     A deposit that comes back `pending` with neither link is one whose payment
+         *     provider hasn't answered yet. Don't start another one: poll it, and it gets
+         *     its link or its final state within minutes. The money is safe either way: a
+         *     payment that arrives late is still credited.
+         *
+         *     With `can_switch: true` the user may ask for another way to pay the same
+         *     deposit, for example when the bank's app doesn't open the code: `POST
+         *     /me/deposits/{id}/switch`.
+         *
+         *     With `save_payment_method: true` the account or card is linked together
+         *     with the payment, and later top-ups can be charged from it: send its id in
+         *     `payment_method_id` and nobody goes to the bank. Such a deposit has
+         *     `payment_method_id`. If the bank refuses, the deposit is `failed` and the
+         *     payment method stays linked unless the bank has called the link off. While
+         *     a charge is `pending`, wait for it: another one from the same payment
+         *     method is refused.
+         *
+         *     The `Idempotency-Key` header is required: the same
+         *     key with the same body returns the original deposit, the same key with a
+         *     different body returns 409.
+         *
+         *     With `card_id` or `issue_card` the money goes onto a card instead of the
+         *     wallet. The deposit then has `target: card` and a `card_load_status`:
+         *     `pending` until the card provider has loaded the card, then `succeeded`
+         *     or `failed`. When the load fails, depending on the funding connector the
+         *     money either goes to the wallet (`returned_to_wallet_at` is set and the
+         *     user is notified) or waits while support looks into it. A top-up the card
+         *     provider never loads is sent back to where it was paid from: `refunding`
+         *     while the payment is on its way back, `refunded` once it went, and the
+         *     user is notified. A top-up that is never paid (`failed` or `expired`)
+         *     has no `card_load_status`: nothing was loaded and nothing failed to.
+         */
         post: operations["create_deposit"];
         delete?: never;
         options?: never;
@@ -10786,6 +12670,36 @@ export type paths = {
          *     `Idempotency-Key` header is required.
          */
         post: operations["me_refund_deposit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/deposits/{id}/switch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask for another way to pay a deposit
+         * @description For a deposit with `can_switch: true` that the user can't pay by the link
+         *     they have. The deposit keeps its id, amount, rate and `expires_at`, and
+         *     comes back with a new link in `redirect_url` or `sbp_payment_url`. Show that
+         *     one from now on.
+         *
+         *     The link before it can still be paid. Tell the user to pay only once: a
+         *     second payment isn't credited by itself, and support has to sort it out.
+         *
+         *     Each way to pay is offered once, and a new one can be asked for every 30
+         *     seconds. `can_switch` disappears when there is nothing more to offer or a
+         *     payment has arrived.
+         */
+        post: operations["switch_deposit"];
         delete?: never;
         options?: never;
         head?: never;
@@ -10922,6 +12836,11 @@ export type paths = {
          *     or support; the list has only the ones open to you. A way of paying
          *     that needs an identity verification level stays on the list, with the
          *     level in `required_level`.
+         *
+         *     Several connectors may stand behind one entry, a funding route: it has a
+         *     `name`, one method and one price, and the connectors are not listed for
+         *     that method. Which of them takes a payment is decided when the deposit is
+         *     made.
          */
         get: operations["funding_options"];
         put?: never;
@@ -10944,7 +12863,8 @@ export type paths = {
          * @description Everything that happened to the signed-in user's money, newest first:
          *     card payments (declined ones included, with the reason in plain words),
          *     refunds, card issuance, card top-ups, transfers between the user's own
-         *     cards (one entry for both sides), wallet top-ups, fees and corrections.
+         *     cards (one entry for both sides), wallet top-ups, payments from the
+         *     balance, fees and corrections.
          *     Each entry is in the currency it happened in; a conversion also carries
          *     the other side and the rate. Pass `card_id` for one card's history.
          *     Page with `next_cursor`.
@@ -10994,7 +12914,7 @@ export type paths = {
          *     app would have shown as a push, a Telegram message or an email is here
          *     too, whether or not that message arrived.
          */
-        get: operations["list_notifications"];
+        get: operations["me_list_notifications"];
         put?: never;
         post?: never;
         delete?: never;
@@ -11013,7 +12933,7 @@ export type paths = {
         get?: never;
         put?: never;
         /** Mark every notification as read */
-        post: operations["mark_all_read"];
+        post: operations["me_mark_all_read"];
         delete?: never;
         options?: never;
         head?: never;
@@ -11064,7 +12984,195 @@ export type paths = {
         get?: never;
         put?: never;
         /** Mark a notification as read */
-        post: operations["mark_read"];
+        post: operations["me_mark_read"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/payment-methods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List your linked payment methods
+         * @description The bank accounts and cards you linked to top up from without going to the
+         *     bank. Link one by sending `save_payment_method` with a top-up: it is
+         *     `pending` until the payment goes through and the provider confirms the
+         *     link. A charge has limits of its own, on top of the limits of the way to
+         *     pay.
+         */
+        get: operations["my_payment_methods"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/payment-methods/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Unlink a payment method
+         * @description Nothing can be charged from it from this moment, even if the bank hears of
+         *     it later. A top-up already charged goes on as usual. Repeating the request
+         *     changes nothing. One linked for your subscription no longer pays for it. Unlinking the last one also withdraws your consent to
+         *     linking.
+         */
+        delete: operations["unlink_mine"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/payouts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Your payments from the balance
+         * @description Newest first, a page at a time: send `X-Next-Cursor` back as `cursor`.
+         */
+        get: operations["list_my_payouts"];
+        put?: never;
+        /**
+         * Confirm a payment
+         * @description Pays the quote from the balance. With `source` `card`, what the balance
+         *     doesn't cover is taken off the card first; if the payment then fails, that
+         *     money is on the balance. Send the `total` the user saw: if the price has
+         *     gone up since, nothing is charged and 409 `cost_increased` carries a new
+         *     quote to confirm.
+         *
+         *     With `source` `payment_method`, what the balance doesn't cover is charged
+         *     from the linked bank account or card without going to the bank, and the
+         *     payment is made as soon as that money is on the balance. Send the
+         *     `charge_amount` the user saw. The bank never takes more than that: if more
+         *     is needed, because the rate has moved or the balance has gone down, nothing
+         *     is charged and you get the same `cost_increased` with a new quote. One
+         *     confirmation makes one charge at most. If the payment fails after the
+         *     charge, the money stays on the balance and isn't sent back to the bank: ask
+         *     for a new quote, and it is spent first. These charges count towards the
+         *     limits of one-click top-ups.
+         *
+         *     A payment to a wallet or an account goes to the recipient of the quote and
+         *     takes `recipient_confirmed`: the user has seen `recipient` and says it is
+         *     right. If the provider now gives another name for them, nothing is charged
+         *     and 409 `recipient_changed` carries a new quote.
+         *
+         *     One quote makes one payment. Repeating the request, with the same
+         *     `Idempotency-Key` or a new one, answers with the payment already made, also
+         *     while its charge is still under way. The
+         *     answer often comes with the outcome; while `status` is `funding` or
+         *     `processing`, read `GET /me/payouts/{id}` until it ends. The money is held
+         *     meanwhile. A payment that failed gives back everything.
+         */
+        post: operations["create_payout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/payouts/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What you can pay from your balance
+         * @description Whether shops' QR codes can be paid, in which countries, with what money
+         *     and within which limits, and to which wallets and banks money can be sent.
+         *     Ask before showing the scanner or the form: `recipient.destinations` tells
+         *     what to ask about the recipient of each.
+         */
+        get: operations["payout_options"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/payouts/qr/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read and price a shop's QR code
+         * @description Tells what the shop gets and what it costs you, all fees included, without
+         *     charging anything. A code without an amount answers `amount_required`: ask
+         *     the user for the amount and send the code again with it. Then confirm the
+         *     quote with `POST /me/payouts`.
+         */
+        post: operations["quote_qr"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/payouts/recipient/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Price money sent to a wallet or a bank account
+         * @description Checks the recipient's details and tells what the recipient gets and what
+         *     it costs you, all fees included, without charging anything. `recipient`
+         *     says who the money goes to, with the name the payment provider gives, if it
+         *     does. Show it, let the user check it, then confirm the quote with
+         *     `POST /me/payouts` and `recipient_confirmed`.
+         */
+        post: operations["quote_recipient"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/payouts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One of your payments from the balance
+         * @description Read it until `status` is `completed` or `failed`.
+         */
+        get: operations["get_my_payout"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -11246,6 +13354,61 @@ export type paths = {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/subscription/autopay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How your subscription is paid
+         * @description The plan's fee is taken from your balance. With a payment method linked for
+         *     the subscription, what the balance lacks on the renewal day is charged from
+         *     it, with the top-up fee on top. It is linked separately from one-click
+         *     top-ups, and neither is used for the other. Three days before a renewal, or
+         *     as many as the deployment has set, you get a reminder with the sum. A charge
+         *     you were not reminded of in time waits that long after the reminder, within
+         *     the plan's grace period.
+         *
+         *     While `link.status` is `pending`, poll this until `status` is `on`.
+         */
+        get: operations["my_autopay"];
+        /**
+         * Charge the subscription from a payment method
+         * @description Send this only when the user agreed that the plan's fee, or the part of it
+         *     the balance lacks, is charged every period without asking them again. It is
+         *     recorded as their consent to recurring charges.
+         *
+         *     With `method` a new payment method is linked. The answer has `link` with
+         *     `confirmation_url` or `redirect_url`: the user confirms there, and their
+         *     bank shows them the plan, the sum and the period. No money is taken for
+         *     linking. Asked again within 15 minutes, the same link comes back. Until the
+         *     new one is confirmed the one before it stays in use.
+         *
+         *     With `payment_method_id` nobody goes to the bank: it works for a payment
+         *     method linked for the same plan at this fee or a higher one.
+         *
+         *     A renewal that waits in its grace period is charged as soon as this is on,
+         *     when `renews_at` was sent. Without it the user is reminded first.
+         */
+        put: operations["set_autopay"];
+        post?: never;
+        /**
+         * Stop charging the subscription from a payment method
+         * @description Withdraws the consent to recurring charges. Nothing new is charged from this
+         *     moment; a charge the bank is already working on may still go through, and
+         *     its money goes to your balance. The fee is taken from the balance only. The
+         *     payment method stays linked, so you can switch the charges on again without
+         *     the bank; unlink it with `DELETE /me/payment-methods/{id}`. Repeating the
+         *     request changes nothing.
+         */
+        delete: operations["stop_autopay"];
         options?: never;
         head?: never;
         patch?: never;
@@ -11766,7 +13929,8 @@ export type paths = {
          *
          *     For a ready card from stock, send `product_id` and `external_id` without
          *     `holder_email`. You get a card that is already issued, at once, and the
-         *     product's price leaves your prepay balance; nothing else is charged. The
+         *     product's price leaves your prepay balance; nothing else is charged.
+         *     `price` and `price_currency` in the answer say how much it was. The
          *     card is yours alone: no other buyer can get it. With the card come its
          *     details in `card_details`, encrypted to the public key you registered with
          *     `POST /card-details-keys`. Without a key, with a calling key that lacks
@@ -11781,11 +13945,13 @@ export type paths = {
          *
          *     The order is safe to repeat. The same `external_id` with the same
          *     `product_id` never buys a second card: you get the card the first request
-         *     bought, whatever `expected_price` the repeat carries. An `external_id` or
+         *     bought and the `price` it paid, whatever `expected_price` the repeat
+         *     carries and whatever the product costs by then. An `external_id` or
          *     `Idempotency-Key` already used with another product gets 409
-         *     `idempotency_conflict`. An order refused with `insufficient_funds` can be
-         *     sent again with the same `external_id` once your balance covers it, with a
-         *     new `expected_price` too if the price changed meanwhile.
+         *     `idempotency_conflict`. An order refused with `card_not_ready` can be sent
+         *     again a little later with the same `external_id`. One refused with
+         *     `insufficient_funds` can be sent again once your balance covers it, with a
+         *     new `expected_price` too if the price went above it meanwhile.
          *
          *     For a card for a person, send `holder_email`, `amount` and `currency`.
          *     The card is issued to the holder and funded from your prepay balance.
@@ -11884,6 +14050,15 @@ export type paths = {
          *     `card.reloaded` event once the card is topped up, or `card.reload_failed`
          *     once it isn't, and never before. A failed top-up gives the amount back to
          *     your balance and costs nothing.
+         *
+         *     If your organization pays a fee on top-ups, it goes on top of the amount:
+         *     the card gets the whole amount, and your balance has to cover both. The
+         *     rate depends on how much you have topped your cards up since the first of
+         *     the month, UTC. The whole top-up is charged at the rate you had before
+         *     it, rounded to the cent. We set the fee aside when we accept the top-up
+         *     and take it once the card issuer confirms it. If the rate got lower in
+         *     the meantime, or the top-up failed, the difference or the whole fee goes
+         *     back to your balance.
          *
          *     200 means the card is topped up. 202 means the issuer took the top-up and
          *     hasn't finished it: the answer is the operation, and its event follows.
@@ -12093,7 +14268,9 @@ export type paths = {
          *     back on your balance. `card.order_refunded` can also come after
          *     `card.created` and `card.terminated`: the card issuer turned out to have
          *     closed the card before you bought it, and we returned the price.
-         *     `refund_amount` in it is what came back to your balance. Top-ups: `card.reloaded` and `card.reload_failed`. Spending: `card.transaction.authorized`,
+         *     `refund_amount` in it is what came back to your balance. Top-ups:
+         *     `card.reloaded` and `card.reload_failed`, with our fee on the top-up in
+         *     `fee`. Spending: `card.transaction.authorized`,
          *     `card.transaction.settled`, `card.transaction.declined`,
          *     `card.transaction.reversed` and `card.transaction.refunded` (money back
          *     onto the card). After a card is closed: `card.balance_returned` (what was
@@ -12104,13 +14281,15 @@ export type paths = {
          *     bank sends to confirm an online payment or to add the card to Apple Pay or
          *     Google Pay. It comes only for cards you bought from stock for your own
          *     customers; on a card you ordered for a holder by e-mail, the holder gets
-         *     the code and you don't. It goes only to your webhook endpoints, with the same signature
-         *     and the same body shape as the events here; `data.otp` is the code,
-         *     `data.purpose` is `payment` or `wallet`, and `data.expires_at` says until
-         *     when it works, if the bank told us. We never store the code. If your
-         *     endpoint doesn't answer with a 2xx, we send it once more about a minute
-         *     later, and that's the last time: after that the code is gone and nobody
-         *     can fetch it, so answer this webhook quickly and pass the code on yourself.
+         *     the code and you don't. It goes only to active webhook endpoints that have
+         *     `card.code` itself in `event_filter`: an empty filter, `*` and `card.*` don't
+         *     include it. It has the same signature and the same body shape as the events
+         *     here; `data.otp` is the code, `data.purpose` is `payment` or `wallet`, and
+         *     `data.expires_at` says until when it works, if the bank told us. We never
+         *     store the code. If your endpoint doesn't answer with a 2xx, we send it once
+         *     more about a minute later if the code still works, and that's the last time:
+         *     after that the code is gone and nobody can fetch it, so answer this webhook
+         *     quickly and pass the code on yourself.
          */
         get: operations["list_events"];
         put?: never;
@@ -12391,7 +14570,7 @@ export type paths = {
          *     `available_balance` is what you can spend now. `pending` lists purchases
          *     and top-ups that are not finished yet.
          */
-        get: operations["get_statement"];
+        get: operations["org_get_statement"];
         put?: never;
         post?: never;
         delete?: never;
@@ -12488,7 +14667,9 @@ export type components = {
              * @description For `code`: the code that gave it.
              */
             code_id?: string | null;
-            /** @description Slug of the funding connector. */
+            /** @description The connector's or the route's name as operators set it; null when it has none, then show the slug. */
+            connector_name?: string | null;
+            /** @description Slug of the funding connector, or the code of a funding route. */
             connector_slug: string;
             /** Format: date-time */
             created_at: string;
@@ -12532,6 +14713,11 @@ export type components = {
             /** @description For `plan`: the plan's name. */
             tier_name?: string | null;
         };
+        /**
+         * @description How a funding connector is opened to people.
+         * @enum {string}
+         */
+        AccessMode: "everyone" | "granted";
         /** @description What one revenue account of the ledger got in a period, in its currency. */
         AccountTotal: {
             /** @description The ledger account: `takeal:revenue:funding`, `takeal:revenue:fx_spread`, … */
@@ -12569,6 +14755,8 @@ export type components = {
              * @description When the card was issued: the rate and the amount are of that moment.
              */
             issued_at: string;
+            /** @description The affiliate's level when the card was issued, for a `level` rate. */
+            level_name?: string | null;
             /** @description The link's code, for a client a link brought. */
             link_code?: string | null;
             owner_email: string;
@@ -12590,12 +14778,17 @@ export type components = {
             product_name?: string | null;
             /** @description The promo code, for a client a code brought. */
             promo_code?: string | null;
-            /** @description `individual` or `base`: which rate the amount came from. */
+            /** @description `individual`, `level` or `base`: which rate the amount came from. */
             rate_kind: components["schemas"]["RateKind"];
             /** Format: uuid */
             site_id: string;
             site_name: string;
-            /** @description `hold`, `confirmed` or `cancelled`. */
+            /**
+             * Format: uuid
+             * @description The monthly statement it is in; empty while it is in none.
+             */
+            statement_id?: string | null;
+            /** @description `hold`, `confirmed`, `awaiting_payout`, `paid_out` or `cancelled`. */
             status: components["schemas"]["AccrualStatus"];
             /** @description `link` or `code`: what brought the client. */
             via: string;
@@ -12606,6 +14799,8 @@ export type components = {
          */
         AccrualList: {
             accruals: components["schemas"]["Accrual"][];
+            /** @description What operators' corrections of your statements add to `totals`, or take off when negative: `totals` plus `corrections` is what will be paid and was paid. By currency, decimal strings. For the owner; empty for a member, since a correction is of the whole statement. */
+            corrections: components["schemas"]["AffiliateCorrections"];
             /** @description The listed accruals' money: on hold, confirmed, waiting for payout, paid out, cancelled. */
             totals: components["schemas"]["Money"];
         };
@@ -12613,7 +14808,7 @@ export type components = {
          * @description Where an accrual stands.
          * @enum {string}
          */
-        AccrualStatus: "hold" | "confirmed" | "cancelled";
+        AccrualStatus: "hold" | "confirmed" | "awaiting_payout" | "paid_out" | "cancelled";
         ActivateStockBody: {
             customer?: null | components["schemas"]["CustomerInfo"];
             /** @description The holder's name for the card. */
@@ -12747,6 +14942,19 @@ export type components = {
          * @enum {string}
          */
         AdjustSideBody: "provider" | "books";
+        /** @description An affiliate's details, masked. */
+        AdminAffiliateDetails: {
+            /** @description Every set it signed, newest first, the ones in force included. */
+            history: components["schemas"]["AffiliateDetails"][];
+            legal?: null | components["schemas"]["AffiliateDetails"];
+            /** @description What it has to fill in before it can send a statement. */
+            missing: components["schemas"]["AffiliateMissingDetail"][];
+            payout?: null | components["schemas"]["AffiliateDetails"];
+        };
+        AdminAffiliateFullDetails: {
+            legal?: null | components["schemas"]["AffiliateFullDetails"];
+            payout?: null | components["schemas"]["AffiliateFullDetails"];
+        };
         AdminAffiliateMaterialList: {
             /** @description The ones for the whole program first, then by product. */
             materials: components["schemas"]["AffiliateMaterial"][];
@@ -12754,6 +14962,13 @@ export type components = {
             max_file_bytes: number;
             /** @description The products a material can be for. */
             products: components["schemas"]["AffiliateMaterialProduct"][];
+        };
+        AdminAffiliateStatement: {
+            /** @description The rewards in it, newest card first: the product, the rate it came by, the link or code, and the customer's account and card. */
+            accruals: components["schemas"]["OperatorAccrual"][];
+            /** @description What happened to it and who did it, oldest first. */
+            history: components["schemas"]["AffiliateStatementEvent"][];
+            statement: components["schemas"]["AffiliateStatement"];
         };
         AdminClaimList: {
             /** @description Newest first. */
@@ -13034,7 +15249,7 @@ export type components = {
             currency: string;
             /** @description The partner's own number for the order. */
             external_id: string;
-            /** @description `insufficient_funds`, `not_charged` or `card_unavailable`. */
+            /** @description `insufficient_funds`, `card_not_ready` (the card's details or balance couldn't be confirmed), `not_charged` or `card_unavailable`. */
             failure_reason?: string | null;
             /** Format: uuid */
             id: string;
@@ -13132,6 +15347,13 @@ export type components = {
             /** @description Top-ups still waiting for the issuer, oldest first. */
             top_ups: components["schemas"]["AdminStuckTopUp"][];
         };
+        /** @description What an operator changes in a user's notification settings. */
+        AdminPreferencesBody: {
+            /** @description The switches to change, e.g. `{"card": {"push": false}}`. Those left out keep their value. `marketing` takes only `false`. */
+            categories?: Record<string, never> | null;
+            /** @description `push`, `telegram`, `email`, `sms` or null for automatic. Leave it out to keep the current one. */
+            primary_channel?: string | null;
+        };
         /** @description A product's stop on sales to organizations. */
         AdminProductStopView: {
             /** @description The operator's note. */
@@ -13175,6 +15397,8 @@ export type components = {
              * @description The open item in Failed tasks where an operator settles it with the issuer's word.
              */
             failed_task_id?: string | null;
+            /** @description What was set aside for the fee on top of it, decimal string; null when the organization pays no fee on top-ups. */
+            fee_held?: string | null;
             /** Format: uuid */
             reload_id: string;
             /** @description `accepted` (written, the prepay may not have moved yet), `waiting` (the issuer took it and hasn't finished) or `unknown` (the issuer's answer got lost). */
@@ -13209,6 +15433,11 @@ export type components = {
              * @description When an operator last decided on it.
              */
             decided_at?: string | null;
+            /**
+             * Format: date-time
+             * @description Since when the affiliate is switched off. Null while it is not.
+             */
+            disabled_at?: string | null;
             /** @description Contact address from the application; the owner signs in with it. */
             email: string;
             /** Format: uuid */
@@ -13216,7 +15445,7 @@ export type components = {
             /** @description The person's or the organization's name. */
             name: string;
             phone?: string | null;
-            /** @description The operator's remark on the last decision. */
+            /** @description The operator's remark on the last decision, or the reason the affiliate was switched off. */
             remark?: string | null;
             status: components["schemas"]["AffiliateStatus"];
             /**
@@ -13237,9 +15466,12 @@ export type components = {
             affiliate: components["schemas"]["Affiliate"];
             /** @description Its promo codes, newest first. */
             codes: components["schemas"]["AffiliateCode"][];
+            level?: null | components["schemas"]["AffiliateLevelProgress"];
             /** @description The links of its sites, newest first, with their addresses. */
             links: components["schemas"]["LinkView"][];
-            /** @description The products open to affiliates, and any other with an own rate of this affiliate, each with its base rate and the affiliate's own. */
+            /** @description The offer's edition in force and the announced one: when it was told of each and what it answered. A refusal asks you to end the cooperation. */
+            offer: components["schemas"]["AffiliateOfferStanding"][];
+            /** @description The products open to affiliates, and any other with an own rate of this affiliate, each with its base rate, its level's and the affiliate's own, and what is announced. */
             rates: components["schemas"]["ProductRates"][];
             /**
              * @description The steps of the application, oldest first: who decided what, with
@@ -13263,6 +15495,41 @@ export type components = {
             new_password: string;
             /** @description Keep this browser signed in, as at sign-in. */
             remember_me?: boolean;
+        };
+        /** @description Which events of customers a user hears of, and where. */
+        AffiliateClientNotices: {
+            /**
+             * @default {
+             *       "email": false,
+             *       "portal": false,
+             *       "telegram": false
+             *     }
+             */
+            first_card: components["schemas"]["AffiliateNoticeChannels"];
+            /**
+             * @default {
+             *       "email": false,
+             *       "portal": false,
+             *       "telegram": false
+             *     }
+             */
+            registration: components["schemas"]["AffiliateNoticeChannels"];
+            /**
+             * @default {
+             *       "email": false,
+             *       "portal": false,
+             *       "telegram": false
+             *     }
+             */
+            reward_cancelled: components["schemas"]["AffiliateNoticeChannels"];
+            /**
+             * @default {
+             *       "email": false,
+             *       "portal": false,
+             *       "telegram": false
+             *     }
+             */
+            reward_confirmed: components["schemas"]["AffiliateNoticeChannels"];
         };
         /** @description A promo code of the affiliate. */
         AffiliateCode: {
@@ -13299,6 +15566,17 @@ export type components = {
              */
             valid_until?: string | null;
         };
+        /** @description Corrections of statements by where their money stands. */
+        AffiliateCorrections: {
+            /** @description Of confirmed statements that wait for their payout. */
+            awaiting_payout: {
+                [key: string]: string;
+            };
+            /** @description Of statements paid out. */
+            paid_out: {
+                [key: string]: string;
+            };
+        };
         /**
          * @description What an operator decides on an application.
          * @enum {string}
@@ -13315,6 +15593,450 @@ export type components = {
              *     application: say what has to change.
              */
             remark?: string | null;
+        };
+        /** @description One value as it may be shown. */
+        AffiliateDetail: {
+            /** @description The field's `key`. */
+            key: string;
+            /** @description The field's label when it was filled in. */
+            label: string;
+            /** @description Masked: the last digits of a number, the first letters of a name. */
+            value: string;
+        };
+        /** @description A signed set of details. */
+        AffiliateDetails: {
+            /**
+             * Format: uuid
+             * @description The person of the affiliate who signed it.
+             */
+            changed_by: string;
+            changed_by_email: string;
+            /**
+             * Format: date-time
+             * @description When it was signed.
+             */
+            confirmed_at: string;
+            /** @description The `code` of the form that was filled in. */
+            form_code: string;
+            /** @description The form's name at that time. */
+            form_name: string;
+            /** Format: uuid */
+            id: string;
+            part: components["schemas"]["AffiliateDetailsPart"];
+            /** @description The values, masked. */
+            shown: components["schemas"]["AffiliateDetail"][];
+        };
+        /**
+         * @example {
+         *       "form": "bank_transfer",
+         *       "part": "payout",
+         *       "values": {
+         *         "account_number": "GB29 NWBK 6016 1331 9268 19",
+         *         "bank_code": "NWBKGB2L",
+         *         "bank_name": "Example Bank",
+         *         "holder_name": "Jane Doe"
+         *       }
+         *     }
+         */
+        AffiliateDetailsChange: {
+            /** @description The `code` of one of the forms offered for this part. */
+            form: string;
+            part: components["schemas"]["AffiliateDetailsPart"];
+            /** @description Every value by the field's `key`, the unchanged ones too. */
+            values: {
+                [key: string]: string;
+            };
+        };
+        /** @description A change waits for its code. */
+        AffiliateDetailsCodeSent: {
+            /**
+             * Format: uuid
+             * @description Send it back with the code.
+             */
+            change_id: string;
+            /** @description Where the code went, partly hidden. */
+            destination_hint: string;
+            /**
+             * Format: date-time
+             * @description The code works until then.
+             */
+            expires_at: string;
+        };
+        AffiliateDetailsConfirm: {
+            /** Format: uuid */
+            change_id: string;
+            /** @description The six digits from the e-mail. */
+            code: string;
+        };
+        /** @description 409 `details_missing` or `documents_missing`. */
+        AffiliateDetailsMissing: {
+            /** @description `details_missing` or `documents_missing`. */
+            code: string;
+            /** @description What it has to hand in first, for `documents_missing`. */
+            documents: components["schemas"]["AffiliateMissingDocument"][];
+            message: string;
+            /** @description What the affiliate has to fill in, for `details_missing`. */
+            missing: components["schemas"]["AffiliateMissingDetail"][];
+        };
+        /**
+         * @description Which of an affiliate's details.
+         * @enum {string}
+         */
+        AffiliateDetailsPart: "legal" | "payout";
+        /** @description One part of your details. */
+        AffiliateDetailsPartView: {
+            current?: null | components["schemas"]["MyAffiliateDetails"];
+            /** @description What can be chosen now. Empty: nothing is asked for. */
+            forms: components["schemas"]["AffiliateForm"][];
+        };
+        AffiliateDetailsView: {
+            /** @description Who you are for the documents. */
+            legal: components["schemas"]["AffiliateDetailsPartView"];
+            /** @description What has to be filled in before a statement can be sent. Empty: nothing. */
+            missing: components["schemas"]["AffiliateMissingDetail"][];
+            /** @description Where your payouts go. */
+            payout: components["schemas"]["AffiliateDetailsPartView"];
+        };
+        /**
+         * @example {
+         *       "reason": "The contract ends on 31 December."
+         *     }
+         */
+        AffiliateDisableBody: {
+            /** @description Why. The affiliate reads it. Up to 4000 characters. */
+            reason: string;
+        };
+        /** @description One version of a document. */
+        AffiliateDocument: {
+            /** Format: date-time */
+            created_at: string;
+            /** @description The file to download. Null for a link. */
+            file_name?: string | null;
+            /** @description The payout's sum it is about, decimal string. */
+            gross: string;
+            /** Format: uuid */
+            id: string;
+            key: string;
+            /** @description The link the affiliate gave in place of a file. */
+            link?: string | null;
+            /** @description The document's name when it was made or handed in. */
+            name: string;
+            /**
+             * Format: int32
+             * @description The number of what the platform makes; every version keeps it. Null for what the affiliate handed in.
+             */
+            number?: number | null;
+            /** @description Why it was returned, or why this version was made. */
+            reason?: string | null;
+            /**
+             * Format: date-time
+             * @description When an operator accepted or returned it.
+             */
+            reviewed_at?: string | null;
+            status: components["schemas"]["AffiliateDocumentStatus"];
+            /**
+             * Format: int32
+             * @description 1 for the first one.
+             */
+            version: number;
+        };
+        /**
+         * @example {
+         *       "key": "invoice",
+         *       "reason": "Wrong tax number"
+         *     }
+         */
+        AffiliateDocumentCorrection: {
+            /** @description The `key` of a document with `made_by: platform`. */
+            key: string;
+            /** @description Why. The affiliate reads it. Up to 4000 characters. */
+            reason: string;
+        };
+        /**
+         * @description What an operator says about a document the affiliate handed in.
+         * @enum {string}
+         */
+        AffiliateDocumentDecision: "accept" | "return";
+        /** @description A draft to start from. */
+        AffiliateDocumentDraft: {
+            /** @description Put it into the form's `documents` and change what you need. */
+            document: components["schemas"]["AffiliateDocumentRule"];
+            /** @description The language it is written in: `en` or `ru`. */
+            language: string;
+        };
+        /**
+         * @description When a document is due.
+         * @enum {string}
+         */
+        AffiliateDocumentDue: "before_payout" | "after_payout";
+        /**
+         * @example {
+         *       "key": "receipt",
+         *       "link": "https://receipts.example/118"
+         *     }
+         */
+        AffiliateDocumentHandedIn: {
+            file?: null | components["schemas"]["AffiliatePayoutProof"];
+            /** @description The `key` of one of the payout's documents with `made_by: affiliate`. */
+            key: string;
+            /** @description An https address of the document, up to 2048 characters. Only where `accepts_link` is true. */
+            link?: string | null;
+        };
+        /**
+         * @description Who makes a document.
+         * @enum {string}
+         */
+        AffiliateDocumentMadeBy: "platform" | "affiliate";
+        /** @description Something a template can take. */
+        AffiliateDocumentPlaceholder: {
+            /** @description What it gives. */
+            description: string;
+            /** @description Written in a template as `{{ name }}`. */
+            name: string;
+        };
+        /**
+         * @example {
+         *       "decision": "return",
+         *       "reason": "The second page is missing"
+         *     }
+         */
+        AffiliateDocumentReview: {
+            decision: components["schemas"]["AffiliateDocumentDecision"];
+            /** @description Why it is returned; needed with `return`. The affiliate reads it. Up to 4000 characters. */
+            reason?: string | null;
+        };
+        /** @description A document payouts to affiliates of a status need. */
+        AffiliateDocumentRule: {
+            /** @description The affiliate may give a link in place of a file. */
+            accepts_link?: boolean;
+            /** @description Other payouts are not sent while the term of this one is over and it is not there. For what the affiliate hands in after the money. */
+            blocks_next?: boolean;
+            /**
+             * Format: int32
+             * @description Calendar days the affiliate has to hand it in after the money arrived, for `after_payout`. 0: at once.
+             */
+            days?: number;
+            due: components["schemas"]["AffiliateDocumentDue"];
+            /** @description A line under the name. Null: none. */
+            hint?: string | null;
+            /** @description Names the document for good, e.g. `invoice`: Latin lower-case letters, digits and `_`. */
+            key: string;
+            made_by: components["schemas"]["AffiliateDocumentMadeBy"];
+            /** @description What the affiliate reads. */
+            name: string;
+            /** @description The text of what the platform makes: Markdown with placeholders. Shown to operators only. */
+            template?: string | null;
+        };
+        /**
+         * @description Where a document stands.
+         * @enum {string}
+         */
+        AffiliateDocumentStatus: "issued" | "submitted" | "accepted" | "returned" | "replaced";
+        AffiliateDocumentTemplates: {
+            drafts: components["schemas"]["AffiliateDocumentDraft"][];
+            /** @description Next to these, `legal.<key>` gives a field of the status, and `payout.<key>` a field of the way to be paid. A field the affiliate left empty gives nothing. */
+            placeholders: components["schemas"]["AffiliateDocumentPlaceholder"][];
+        };
+        AffiliateEnableBody: {
+            /** @description A note the affiliate reads. Up to 4000 characters. */
+            remark?: string | null;
+        };
+        /**
+         * @description What happened.
+         * @enum {string}
+         */
+        AffiliateEventKind: "registration" | "first_card" | "reward_confirmed" | "reward_cancelled";
+        /**
+         * @description Who bears a transfer's fee.
+         * @enum {string}
+         */
+        AffiliateFeePayer: "affiliate" | "platform";
+        /**
+         * @description What the value of a field has to look like.
+         * @enum {string}
+         */
+        AffiliateFieldType: "text" | "digits" | "phone" | "email";
+        /** @description What an affiliate fills in: one status, or one way to be paid. */
+        AffiliateForm: {
+            /** @description Affiliates can choose it. Whoever chose a form switched off later has to choose another one before the next statement. */
+            active: boolean;
+            /** @description Names the form for good, e.g. `company` or `bank_transfer`. */
+            code: string;
+            /** @description For `legal`: the documents payouts to such an affiliate need. Empty: none. */
+            documents: components["schemas"]["AffiliateDocumentRule"][];
+            fields: components["schemas"]["AffiliateFormField"][];
+            /** @description What the affiliate reads. */
+            name: string;
+            /** @description `legal`: a status an affiliate may have. `payout`: a way to be paid. */
+            part: components["schemas"]["AffiliateDetailsPart"];
+            /**
+             * Format: int32
+             * @description The order in the list, the smallest first.
+             */
+            position: number;
+        };
+        /**
+         * @example {
+         *       "fields": [
+         *         {
+         *           "key": "legal_name",
+         *           "label": "Legal name",
+         *           "max_length": 256,
+         *           "required": true,
+         *           "type": "text"
+         *         },
+         *         {
+         *           "key": "tax_id",
+         *           "label": "Tax number",
+         *           "pattern": "[0-9]{10}",
+         *           "required": true,
+         *           "type": "digits"
+         *         }
+         *       ],
+         *       "name": "Company"
+         *     }
+         */
+        AffiliateFormBody: {
+            /** @description Affiliates can choose it. On when left out. */
+            active?: boolean;
+            /** @description For `legal`: the documents a payout to such an affiliate needs, 10 at most. An empty list asks for none. Leave it out to keep the ones the form has. What you add applies to payouts sent for the first time after that; what you take out is not asked for any more. Drafts and what a template can take are in `GET /admin/affiliate-document-templates`. */
+            documents?: components["schemas"]["AffiliateDocumentRule"][] | null;
+            /** @description In the order they are asked in, 20 at most. */
+            fields: components["schemas"]["AffiliateFormField"][];
+            /** @description What affiliates read, 1 to 128 characters. */
+            name: string;
+            /**
+             * Format: int32
+             * @description The order in the list, the smallest first.
+             */
+            position?: number;
+        };
+        /** @description A field of a form. */
+        AffiliateFormField: {
+            /** @description A line under the field. Null: none. */
+            hint?: string | null;
+            /** @description Names the value for good: Latin lower-case letters, digits and `_`. Document templates use it. */
+            key: string;
+            /** @description What the affiliate reads next to the field. */
+            label: string;
+            /**
+             * Format: int32
+             * @description In characters. 0: no limit of its own; no value is longer than 500.
+             */
+            max_length?: number;
+            /**
+             * Format: int32
+             * @description In characters. 0: no limit.
+             */
+            min_length?: number;
+            /** @description A regular expression the whole value has to match. Empty: no check. */
+            pattern?: string;
+            /** @description A statement can't be sent without it. */
+            required?: boolean;
+            type?: components["schemas"]["AffiliateFieldType"];
+        };
+        /** @description A set of details in full. */
+        AffiliateFullDetails: {
+            /** Format: date-time */
+            confirmed_at: string;
+            /** @description `value` is not masked here. */
+            details: components["schemas"]["AffiliateDetail"][];
+            form_code: string;
+            form_name: string;
+            /** Format: uuid */
+            id: string;
+        };
+        /** @description 400 `invalid_details`. */
+        AffiliateInvalidDetails: {
+            /** @description `invalid_details`. */
+            code: string;
+            /** @description The `key` of the field to correct. Null when a value was sent for a field the form doesn't have. */
+            field?: string | null;
+            message: string;
+        };
+        /** @description A level of the grid. */
+        AffiliateLevel: {
+            /** @description Up to 64 characters. Affiliates see it. */
+            name: string;
+            /** @description What it pays. A product left out pays its base rate. */
+            rates: components["schemas"]["AffiliateLevelRate"][];
+            /**
+             * Format: int64
+             * @description How many actions in a calendar month give this level for the next one. 0: everyone has at least this level.
+             */
+            threshold: number;
+        };
+        /** @description The levels and since when they apply. */
+        AffiliateLevelGrid: {
+            /** @description Currency of the amounts, ISO 4217 code. */
+            currency: string;
+            /**
+             * Format: date-time
+             * @description When it starts, or started.
+             */
+            effective_from: string;
+            /** @description Off: everyone gets the base rates, or their own. */
+            enabled: boolean;
+            /** @description The lowest threshold first. */
+            levels: components["schemas"]["AffiliateLevel"][];
+        };
+        /** @description Where an affiliate stands on the levels. */
+        AffiliateLevelProgress: {
+            /**
+             * Format: int64
+             * @description The actions that gave it: rewards whose hold ended last month (UTC).
+             */
+            actions_last_month: number;
+            /**
+             * Format: int64
+             * @description Those of this month so far.
+             */
+            actions_this_month: number;
+            /** @description Its level this month. Null: none is reached, so the base rates apply. */
+            level?: string | null;
+            next_level?: null | components["schemas"]["AffiliateNextLevel"];
+            /** @description The level they give for the next month if nothing more comes. */
+            next_month_level?: string | null;
+            /**
+             * Format: date-time
+             * @description When the next month, and the level for it, starts.
+             */
+            next_month_starts_at: string;
+        };
+        /** @description What a level pays for a product. */
+        AffiliateLevelRate: {
+            /** @description For a new customer's first card of the product, decimal string. */
+            amount: string;
+            /** Format: uuid */
+            product_id: string;
+        };
+        /** @description The grid in force and the announced one. */
+        AffiliateLevels: {
+            current?: null | components["schemas"]["AffiliateLevelGrid"];
+            planned?: null | components["schemas"]["AffiliateLevelGrid"];
+        };
+        /**
+         * @example {
+         *       "enabled": true,
+         *       "levels": [
+         *         {
+         *           "name": "Silver",
+         *           "rates": [
+         *             {
+         *               "amount": "15",
+         *               "product_id": "3f0e8c1a-5a55-4c39-9a40-0b7a3f1c2d11"
+         *             }
+         *           ],
+         *           "threshold": 10
+         *         }
+         *       ]
+         *     }
+         */
+        AffiliateLevelsBody: {
+            /** @description Whether the levels work. Switched off, they stay as they are for later. */
+            enabled: boolean;
+            /** @description All the levels, up to 20, in any order. A level left out is removed. */
+            levels: components["schemas"]["AffiliateLevel"][];
         };
         AffiliateLoginRequest: {
             email: string;
@@ -13390,6 +16112,37 @@ export type components = {
             id: string;
             name: string;
         };
+        /** @description What an affiliate has to do before it can send a statement. */
+        AffiliateMissingDetail: {
+            /** @description The field's `key`, for `field_empty`. */
+            field?: string | null;
+            /** @description The field's label. */
+            label?: string | null;
+            part: components["schemas"]["AffiliateDetailsPart"];
+            reason: components["schemas"]["AffiliateMissingReason"];
+        };
+        /** @description A document that is not there. */
+        AffiliateMissingDocument: {
+            /** @description It holds back a payout now: its own when due before the money, every other one when its term is over. */
+            blocks: boolean;
+            /**
+             * Format: date-time
+             * @description When its term is over. Null: it is due before that payout is sent.
+             */
+            due_at?: string | null;
+            key: string;
+            name: string;
+            /**
+             * Format: uuid
+             * @description The payout it belongs to.
+             */
+            payout_id: string;
+        };
+        /**
+         * @description Why a part of the details is not enough for a statement.
+         * @enum {string}
+         */
+        AffiliateMissingReason: "not_filled" | "not_offered" | "field_empty";
         /**
          * @example {
          *       "code": "JANE10",
@@ -13416,12 +16169,327 @@ export type components = {
              */
             site_id: string;
         };
+        /** @description The nearest level above. */
+        AffiliateNextLevel: {
+            /**
+             * Format: int64
+             * @description How many more actions this month it takes.
+             */
+            actions_left: number;
+            name: string;
+            /** Format: int64 */
+            threshold: number;
+        };
+        /** @description Where a user hears of one kind of events. All off unless switched on. */
+        AffiliateNoticeChannels: {
+            /** @default false */
+            email: boolean;
+            /**
+             * @description The notifications of the portal.
+             * @default false
+             */
+            portal: boolean;
+            /**
+             * @description Works once Telegram is linked.
+             * @default false
+             */
+            telegram: boolean;
+        };
+        /** @description What you hear of, and where. */
+        AffiliateNotificationSettings: {
+            /** @description Events of your customers, by event and channel. All off until you switch them on. */
+            client_events: components["schemas"]["AffiliateClientNotices"];
+            telegram?: null | components["schemas"]["AffiliateTelegram"];
+            /** @description Whether Telegram can be linked here now. */
+            telegram_available: boolean;
+        };
+        /**
+         * @example {
+         *       "accept": false,
+         *       "version": 4
+         *     }
+         */
+        AffiliateOfferAnswer: {
+            /** @description `true` accepts it, `false` refuses it. */
+            accept: boolean;
+            /**
+             * Format: int32
+             * @description The edition: the one in force or the announced one.
+             */
+            version: number;
+        };
+        /** @description An edition of the offer. */
+        AffiliateOfferEdition: {
+            /** Format: date-time */
+            effective_from: string;
+            /** @description What changed, in the operator's words. May be empty. */
+            note: string;
+            /** Format: date-time */
+            published_at: string;
+            /** @description `planned`, `in_force` or `past`. */
+            state: components["schemas"]["AffiliateOfferEditionState"];
+            title: string;
+            /**
+             * Format: int32
+             * @description The version of the offer's document.
+             */
+            version: number;
+            /** @description It makes the terms worse than the edition before it. */
+            worse: boolean;
+        };
+        /**
+         * @example {
+         *       "body_markdown": "# Offer\n\n…",
+         *       "note": "The hold is 45 days instead of 30.",
+         *       "worse": true
+         *     }
+         */
+        AffiliateOfferEditionBody: {
+            /** @description The whole text in Markdown. */
+            body_markdown: string;
+            /**
+             * Format: date-time
+             * @description When it starts. Leave it out for the earliest: at once, or the end of the notice term for a worse one.
+             */
+            effective_from?: string | null;
+            /** @description What changed, in your words. Affiliates read it. */
+            note?: string;
+            /** @description A new title; leave it out to keep the one in force. */
+            title?: string | null;
+            /** @description The edition makes affiliates' terms worse. Then it starts no earlier than `affiliates.terms_notice_days` from now. */
+            worse: boolean;
+        };
+        AffiliateOfferEditionCard: components["schemas"]["AffiliateOfferText"] & {
+            /** @description Every affiliate the edition concerns, with when it was told and when and how it answered. */
+            affiliates: components["schemas"]["AffiliateOfferStanding"][];
+        };
+        /** @description An edition with how many affiliates know and answered. */
+        AffiliateOfferEditionCounts: components["schemas"]["AffiliateOfferEdition"] & {
+            /** @description Affiliates that accepted it. */
+            accepted: number;
+            /** @description Affiliates told of it. */
+            notified: number;
+            /** @description Affiliates that refused it. */
+            refused: number;
+        };
+        /**
+         * @description Where an edition stands.
+         * @enum {string}
+         */
+        AffiliateOfferEditionState: "planned" | "in_force" | "past";
         /** @description The offer's rules, in the program's own words. */
         AffiliateOfferRules: {
             /** @description What you may do without asking. Empty when the program says nothing. */
             allowed?: string | null;
             /** @description What needs a permission first. Empty when the program says nothing. */
             needs_permission?: string | null;
+        };
+        /** @description What one affiliate knows of one edition and answered to it. */
+        AffiliateOfferStanding: {
+            /**
+             * Format: date-time
+             * @description When its owner accepted the edition. Null: not accepted, or refused.
+             */
+            accepted_at?: string | null;
+            /** @description How: `affiliate_application` with the application, `affiliate_sign_in` by signing in after it took effect, `affiliate_remembered_sign_in` by opening the portal in a browser that keeps the person signed in, `affiliate_cabinet` with the button in the portal. */
+            accepted_by?: string | null;
+            /** Format: uuid */
+            affiliate_id: string;
+            affiliate_name: string;
+            /**
+             * Format: date-time
+             * @description When it was told of the edition. Null: it was not, or the edition was in force when it applied.
+             */
+            notified_at?: string | null;
+            /**
+             * Format: date-time
+             * @description When its owner refused the edition. Null: not refused, or accepted later.
+             */
+            refused_at?: string | null;
+            /** Format: int32 */
+            version: number;
+        };
+        /** @description The text of an edition. */
+        AffiliateOfferText: components["schemas"]["AffiliateOfferEdition"] & {
+            /** @description The same text as a flat list of blocks, for a client that renders it itself. */
+            body_blocks: components["schemas"]["Block"][];
+            /** @description The text in Markdown. */
+            body_markdown: string;
+        };
+        AffiliateOfferView: {
+            /**
+             * Format: uuid
+             * @description The offer's document. Its text changes only by a new edition while it is published.
+             */
+            document_id: string;
+            /** @description The editions, newest first. */
+            editions: components["schemas"]["AffiliateOfferEditionCounts"][];
+            /**
+             * Format: int64
+             * @description How many days ahead a worse edition has to be published, `affiliates.terms_notice_days`.
+             */
+            notice_days: number;
+            slug: string;
+        };
+        /** @description A month that can be sent now. */
+        AffiliateOpenStatement: {
+            /** @description The rewards that would go into it, those of earlier months confirmed too late for their own statement included. */
+            accruals: components["schemas"]["Accrual"][];
+            /** @description The sum of the rewards, decimal string. */
+            amount: string;
+            /** @description ISO 4217 code. A month with rewards in two currencies has a statement in each. */
+            currency: string;
+            /**
+             * Format: date
+             * @description The month's first day.
+             */
+            month: string;
+        };
+        /** @description A payout. */
+        AffiliatePayout: {
+            /** Format: uuid */
+            affiliate_id: string;
+            affiliate_name: string;
+            /** Format: date-time */
+            created_at: string;
+            /** @description ISO 4217 code. */
+            currency: string;
+            /** @description The affiliate handed in a document for it that nobody has looked at yet. */
+            documents_to_review: boolean;
+            /**
+             * Format: date-time
+             * @description When the money has to be sent by.
+             */
+            due_at: string;
+            /** @description The transfer fees the affiliate bears so far, decimal string. */
+            fee: string;
+            /** @description The sum of its statements, before any fee, decimal string. */
+            gross: string;
+            /** Format: uuid */
+            id: string;
+            /** @description The final settlement: the affiliate is switched off, and it has nothing else left to be paid. */
+            is_final: boolean;
+            /** @description What is left for the affiliate, decimal string: `gross` less `fee`. Until the payout succeeds, the fee of a transfer still to be sent is not in it. */
+            net: string;
+            next_fee_payer?: null | components["schemas"]["AffiliateFeePayer"];
+            /** @description It has not arrived, and that moment has passed. */
+            overdue: boolean;
+            /** Format: date-time */
+            paid_at?: string | null;
+            status: components["schemas"]["AffiliatePayoutStatus"];
+        };
+        /** @description A payout with what it pays and how it was sent. */
+        AffiliatePayoutCard: components["schemas"]["AffiliatePayout"] & {
+            /** @description The documents it needs, by the affiliate's status. Empty: none. */
+            documents: components["schemas"]["AffiliatePayoutDocument"][];
+            /** @description The documents that hold it back now, its own and those of earlier payouts. Empty: none do, or it is sent already. */
+            held_by: components["schemas"]["AffiliateMissingDocument"][];
+            /** @description The monthly statements it pays, oldest first. */
+            statements: components["schemas"]["AffiliateStatement"][];
+            /** @description Every attempt to send it, the first one first. */
+            transfers: components["schemas"]["AffiliatePayoutTransfer"][];
+        };
+        /** @description A document a payout needs, and what there is of it. */
+        AffiliatePayoutDocument: components["schemas"]["AffiliateDocumentRule"] & {
+            /**
+             * Format: date-time
+             * @description For what is due after the money: when its term is over. Null until the money arrived.
+             */
+            due_at?: string | null;
+            /** @description The affiliate has to hand it in now. False for what the platform makes: that comes by itself. */
+            missing: boolean;
+            /** @description Every version, the newest first. */
+            versions: components["schemas"]["AffiliateDocument"][];
+        };
+        /**
+         * @example {
+         *       "outcome": "succeeded",
+         *       "proof": {
+         *         "data_base64": "JVBERi0xLjc...",
+         *         "file_name": "order-118.pdf"
+         *       }
+         *     }
+         */
+        AffiliatePayoutOutcome: {
+            /** @description For operators. Up to 4000 characters. */
+            note?: string | null;
+            outcome: components["schemas"]["AffiliateTransferResult"];
+            proof?: null | components["schemas"]["AffiliatePayoutProof"];
+            reason?: null | components["schemas"]["AffiliateTransferFailure"];
+        };
+        AffiliatePayoutProof: {
+            /** @description The file in base64. A `data:` URL prefix is accepted. The type is read from the file itself. */
+            data_base64: string;
+            file_name: string;
+        };
+        /**
+         * @example {
+         *       "details_id": "5f0c2a9e-3b1d-4c6e-9a7f-2d8e1b4c6a10",
+         *       "fee": "100",
+         *       "gross": "11000"
+         *     }
+         */
+        AffiliatePayoutSending: {
+            /**
+             * Format: uuid
+             * @description `payout.id` from the affiliate's details in full: the account you send the money to.
+             */
+            details_id: string;
+            /** @description What the transfer costs, decimal string in the payout's currency; `0` if nothing. */
+            fee: string;
+            /** @description The payout's `gross` as you see it, decimal string. */
+            gross: string;
+        };
+        /**
+         * @description Where a payout stands.
+         * @enum {string}
+         */
+        AffiliatePayoutStatus: "formed" | "sent" | "failed" | "succeeded";
+        /** @description An attempt to send a payout. */
+        AffiliatePayoutTransfer: {
+            /** @description The account, masked. */
+            details: components["schemas"]["AffiliateDetail"][];
+            /**
+             * Format: uuid
+             * @description The set of details it went to.
+             */
+            details_id: string;
+            failure_reason?: null | components["schemas"]["AffiliateTransferFailure"];
+            /** @description What the transfer cost, decimal string. */
+            fee: string;
+            fee_payer: components["schemas"]["AffiliateFeePayer"];
+            /** Format: date-time */
+            finished_at?: string | null;
+            /** Format: uuid */
+            id: string;
+            /** @description The way it was paid, by name. */
+            method: string;
+            /** @description What was sent, decimal string. */
+            net: string;
+            /** @description What the operator wrote about the outcome. Shown to operators only. */
+            note?: string | null;
+            /**
+             * Format: int32
+             * @description 1 for the first one.
+             */
+            number: number;
+            /** @description The name of the file that proves the outcome. Shown to operators only. */
+            proof_file_name?: string | null;
+            /** Format: date-time */
+            sent_at: string;
+            status: components["schemas"]["AffiliateTransferStatus"];
+        };
+        /** @description A rate that is announced and has not started yet. */
+        AffiliatePlannedRate: {
+            /** @description The amount from then on, decimal string; null: no rate from then on. */
+            amount?: string | null;
+            /** @description ISO 4217 code of `amount`. */
+            currency?: string | null;
+            /**
+             * Format: date-time
+             * @description When it starts. Cards issued before that bring the rate of now.
+             */
+            starts_at: string;
         };
         /** @description What the portal needs to know about the program before anyone signs in. */
         AffiliateProgramView: {
@@ -13437,7 +16505,7 @@ export type components = {
         };
         /** @description A step of an application: what happened, the remark, who did it. */
         AffiliateReview: {
-            /** @description `submitted`, `resubmitted`, `returned`, `rejected`, `approved` or `disabled`. */
+            /** @description `submitted`, `resubmitted`, `returned`, `rejected`, `approved`, `disabled` or `enabled`. */
             action: string;
             /** Format: date-time */
             created_at: string;
@@ -13452,7 +16520,7 @@ export type components = {
         };
         /** @description A step of the application without who took it. */
         AffiliateReviewPublic: {
-            /** @description `submitted`, `resubmitted`, `returned`, `rejected`, `approved` or `disabled`. */
+            /** @description `submitted`, `resubmitted`, `returned`, `rejected`, `approved`, `disabled` or `enabled`. */
             action: string;
             /** Format: date-time */
             created_at: string;
@@ -13480,6 +16548,112 @@ export type components = {
             remember_token?: string | null;
             user: components["schemas"]["AffiliateUserPublic"];
         };
+        /** @description A monthly statement. */
+        AffiliateStatement: {
+            /**
+             * Format: int64
+             * @description How many rewards are in it.
+             */
+            accruals: number;
+            /** Format: uuid */
+            affiliate_id: string;
+            affiliate_name: string;
+            /** @description What will be paid for it, decimal string: the same sum, or what an operator corrected it to. */
+            amount: string;
+            /** Format: date-time */
+            confirmed_at?: string | null;
+            /** @description ISO 4217 code. */
+            currency: string;
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: date
+             * @description The month's first day.
+             */
+            month: string;
+            /**
+             * Format: date-time
+             * @description Since when the affiliate's objection waits for an answer. Null: none does.
+             */
+            objected_at?: string | null;
+            /** @description Not checked yet, and that moment has passed. */
+            overdue: boolean;
+            /**
+             * Format: uuid
+             * @description The payout it is in. Null: it waits until the confirmed statements reach the payout threshold.
+             */
+            payout_id?: string | null;
+            /**
+             * Format: date-time
+             * @description When it has to be checked by.
+             */
+            review_due_at: string;
+            status: components["schemas"]["AffiliateStatementStatus"];
+            /** @description The sum of the rewards in it, decimal string. */
+            submitted_amount: string;
+            /** Format: date-time */
+            submitted_at: string;
+        };
+        /**
+         * @example {
+         *       "currency": "USD",
+         *       "month": "2026-12-01"
+         *     }
+         */
+        AffiliateStatementBody: {
+            /** @description The currency, as in `open`. */
+            currency: string;
+            /**
+             * Format: date
+             * @description The month's first day, as in `open`.
+             */
+            month: string;
+        };
+        AffiliateStatementConfirmation: {
+            /** @description The statement's `amount` as you see it, decimal string. If it has changed since, nothing is confirmed. */
+            amount: string;
+        };
+        /**
+         * @example {
+         *       "amount": "80",
+         *       "reason": "Two cards were ordered by the affiliate itself"
+         *     }
+         */
+        AffiliateStatementCorrection: {
+            /** @description What the statement is worth, decimal string: zero or more, 8 decimal places at most. */
+            amount: string;
+            /** @description The affiliate reads it. Up to 4000 characters. */
+            reason: string;
+        };
+        /** @description A step of a statement's history. */
+        AffiliateStatementEvent: {
+            /** @description The person of the affiliate who did it. */
+            affiliate_user_email?: string | null;
+            /** @description The amount after it, or the one sent or confirmed, decimal string. */
+            amount_after?: string | null;
+            /** @description The amount before a correction, decimal string. */
+            amount_before?: string | null;
+            /** Format: date-time */
+            created_at: string;
+            kind: components["schemas"]["AffiliateStatementEventKind"];
+            note?: string | null;
+            /** @description The operator who did it. Shown to operators only. */
+            operator_email?: string | null;
+        };
+        /**
+         * @description What happened to a statement.
+         * @enum {string}
+         */
+        AffiliateStatementEventKind: "submitted" | "corrected" | "confirmed" | "objected" | "answered";
+        AffiliateStatementNote: {
+            /** @description Up to 4000 characters. */
+            text: string;
+        };
+        /**
+         * @description Where a statement stands.
+         * @enum {string}
+         */
+        AffiliateStatementStatus: "submitted" | "confirmed" | "paid";
         /**
          * @description Where an affiliate's application stands.
          * @enum {string}
@@ -13513,6 +16687,147 @@ export type components = {
             /** @description `disabled` switches it off, `active` back on. */
             status: components["schemas"]["SourceStatus"];
         };
+        /** @description The Telegram a user linked. */
+        AffiliateTelegram: {
+            /** Format: date-time */
+            linked_at: string;
+            /** @description Without the `@`; null when the Telegram account has none. */
+            username?: string | null;
+        };
+        /** @description A link that connects your Telegram. */
+        AffiliateTelegramLink: {
+            /**
+             * Format: date-time
+             * @description The link works until then, and once.
+             */
+            expires_at: string;
+            /** @description Open it in Telegram and press Start. */
+            url: string;
+        };
+        /** @description Where an affiliate's events go. */
+        AffiliateTracker: {
+            /** @description The scheme and the host of the tracker's address; the rest is hidden, as it may hold a secret. Null: not set up yet. */
+            address?: string | null;
+            /** @description Whether events are sent now. */
+            enabled: boolean;
+            /** @description The events that are sent. */
+            events: components["schemas"]["AffiliateEventKind"][];
+            /** @description The parameters added to the address, in this order. */
+            params: components["schemas"]["AffiliateTrackerParam"][];
+            /** @description Every placeholder a parameter's value may have. */
+            placeholders: string[];
+            /** Format: date-time */
+            updated_at?: string | null;
+        };
+        /**
+         * @example {
+         *       "address": "https://tracker.example/a1b2c3/postback",
+         *       "enabled": true,
+         *       "events": [
+         *         "registration",
+         *         "first_card"
+         *       ],
+         *       "params": [
+         *         {
+         *           "name": "subid",
+         *           "value": "{click_id}"
+         *         },
+         *         {
+         *           "name": "status",
+         *           "value": "{event}"
+         *         },
+         *         {
+         *           "name": "payout",
+         *           "value": "{amount}"
+         *         },
+         *         {
+         *           "name": "currency",
+         *           "value": "{currency}"
+         *         },
+         *         {
+         *           "name": "tid",
+         *           "value": "{event_id}"
+         *         }
+         *       ]
+         *     }
+         */
+        AffiliateTrackerBody: {
+            /** @description The tracker's postback address, https, up to 2048 characters. A key the tracker gave goes here, not in the parameters: the address is never shown again in full. Leave it out to keep the saved one. */
+            address?: string | null;
+            /** @description `false` stops sending; what waits is sent after you switch it on again. */
+            enabled: boolean;
+            /** @description Which events to send. */
+            events: components["schemas"]["AffiliateEventKind"][];
+            /** @description The parameters added to the address, up to 30. */
+            params: components["schemas"]["AffiliateTrackerParam"][];
+        };
+        /** @description One event on its way to the tracker. */
+        AffiliateTrackerDelivery: {
+            /**
+             * Format: int32
+             * @description Tries that failed.
+             */
+            attempts: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            delivered_at?: string | null;
+            /** Format: uuid */
+            id: string;
+            /** @description Why the last try failed. */
+            last_error?: string | null;
+            /**
+             * Format: date-time
+             * @description When it is tried next, while it is pending.
+             */
+            next_attempt_at?: string | null;
+            /** @description `pending`, `delivered` or `dead_letter`: the tracker took none of the tries. */
+            status: string;
+            /** @description A test, not an event. */
+            test: boolean;
+            /** @description What was sent: `event_id`, `event`, `time`, `click_id`, `product`, `amount`, `currency` and `client_id`. Null is a value the event doesn't have. */
+            values: Record<string, never>;
+        };
+        /**
+         * @description A parameter of the request to the tracker.
+         * @example {
+         *       "name": "subid",
+         *       "value": "{click_id}"
+         *     }
+         */
+        AffiliateTrackerParam: {
+            /** @description 1 to 64 letters, digits, `_`, `-`, `.`, `[` and `]`. */
+            name: string;
+            /** @description Up to 256 characters. A placeholder in braces is replaced with the event's own value. */
+            value: string;
+        };
+        /**
+         * @example {
+         *       "click_id": "w5K2ab",
+         *       "event": "registration"
+         *     }
+         */
+        AffiliateTrackerTest: {
+            /** @description A real label from the tracker, if it only takes the ones it knows. */
+            click_id?: string | null;
+            /** @description Which event to make up. */
+            event: components["schemas"]["AffiliateEventKind"];
+        };
+        /**
+         * @description Why a transfer failed. It decides who bears the fee of the next one.
+         * @enum {string}
+         */
+        AffiliateTransferFailure: "wrong_details" | "our_mistake" | "provider_mistake";
+        /**
+         * @description How a transfer ended.
+         * @enum {string}
+         */
+        AffiliateTransferResult: "succeeded" | "failed";
+        /**
+         * @description How a transfer ended.
+         * @enum {string}
+         */
+        AffiliateTransferStatus: "sent" | "succeeded" | "failed";
         /** @description An affiliate user's profile. */
         AffiliateUserPublic: {
             /** Format: uuid */
@@ -13854,6 +17169,93 @@ export type components = {
              */
             url?: string | null;
         };
+        /** @description A notification a terminal sent about the deposit. */
+        AttemptEvent: {
+            /** @description Why its handling failed. */
+            error?: string | null;
+            /** @description `deposit.confirmed`, `deposit.failed` and the like. */
+            event_type: string;
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: date-time
+             * @description When it was handled; null when it hasn't been.
+             */
+            processed_at?: string | null;
+            /** Format: date-time */
+            received_at: string;
+        };
+        /**
+         * @description Why this terminal was asked.
+         * @enum {string}
+         */
+        AttemptReason: "first" | "previous_refused" | "previous_silent" | "payer_asked";
+        /**
+         * @description Where an attempt stands.
+         * @enum {string}
+         */
+        AttemptStatus: "asking" | "unknown" | "pending" | "redirect_required" | "not_created" | "failed" | "expired" | "paid" | "paid_again";
+        /** @description One terminal a deposit's payment was offered to. */
+        AttemptView: {
+            /**
+             * Format: int32
+             * @description How many times the terminal has been asked about a payment it never answered for or the deposit no longer shows.
+             */
+            checks: number;
+            choice?: null | components["schemas"]["Choice"];
+            /** @description Its name as operators set it; null when it has none. */
+            connector_name?: string | null;
+            /** @description Slug of the funding connector. */
+            connector_slug: string;
+            /** Format: date-time */
+            created_at: string;
+            /** @description The provider's notifications about this payment, oldest first. */
+            events: components["schemas"]["AttemptEvent"][];
+            /** @description The same in the words common to every provider, as on the deposit. */
+            failure_kind?: string | null;
+            /** @description Why it did not go through, or, while `status` is `unknown`, what the last question about it got. */
+            failure_reason?: string | null;
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: date-time
+             * @description Until when its link could be paid; null when the provider doesn't say.
+             */
+            link_expires_at?: string | null;
+            /**
+             * Format: date-time
+             * @description When it is asked next; null when it isn't.
+             */
+            next_check_at?: string | null;
+            /**
+             * Format: int32
+             * @description 1 for the first terminal asked.
+             */
+            number: number;
+            /** @description What was paid by it, in the deposit's currency. */
+            paid_amount?: string | null;
+            /** Format: date-time */
+            paid_at?: string | null;
+            /** @description The payer's bank, when the provider says. */
+            payer_bank?: string | null;
+            provider_reason_code?: string | null;
+            /** @description The provider's id of the payment. */
+            provider_reference?: string | null;
+            /** @description The provider's own status and code, as they came. */
+            provider_status?: string | null;
+            /** @description Why this terminal was asked: `first`, `previous_refused` (the one before made no payment), `previous_silent` (the one before never answered) or `payer_asked` (the payer wanted another way to pay). */
+            reason: components["schemas"]["AttemptReason"];
+            /** @description Refunds of the deposit sent through this terminal, newest first. */
+            refunds: components["schemas"]["Refund"][];
+            /** @description For a payment by SBP: NSPK's id of the operation. */
+            sbp_operation_id?: string | null;
+            /** @description For a payment by SBP: NSPK's id of the QR code. */
+            sbp_qr_id?: string | null;
+            second_payment?: null | components["schemas"]["SecondPaymentView"];
+            status: components["schemas"]["AttemptStatus"];
+            /** Format: date-time */
+            updated_at: string;
+        };
         /** @description The rule that tied people to sources. */
         Attribution: {
             /** @description `last_non_direct_touch_before_signup`. */
@@ -13929,6 +17331,88 @@ export type components = {
             /** @description Ignored: what the token may do is picked on the consent page. */
             scope?: string | null;
             state?: string | null;
+        };
+        /** @description A payment method being linked for the plan. */
+        AutopayLink: {
+            /** @description An SBP link: draw it as a QR code on a computer, open it on a phone. The bank shows the plan, the sum and the period. */
+            confirmation_url?: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** @description Why it failed, in the words of a deposit's `failure_kind`, when the provider says. */
+            failure_kind?: string | null;
+            /** @description `sbp` (a bank account) or `card`. */
+            method: string;
+            /** Format: uuid */
+            payment_method_id: string;
+            /** @description A page of the payment provider to send the user to. Used when there is no `confirmation_url`. */
+            redirect_url?: string | null;
+            /** @description `pending`: waits for the user at one of the links below. `failed`: it was not linked; shown for a day. */
+            status: string;
+        };
+        /** @description The payment method the fee is charged from. */
+        AutopayMethod: {
+            bank?: string | null;
+            /**
+             * Format: date-time
+             * @description When the link stops working. Null when the provider doesn't say.
+             */
+            expires_at?: string | null;
+            /** @description The link ends within two weeks: offer to link again. */
+            expires_soon: boolean;
+            /** Format: uuid */
+            id: string;
+            /** @description Four at most. */
+            last_digits?: string | null;
+            /** @description `sbp` (a bank account) or `card`. */
+            method: components["schemas"]["DepositMethod"];
+        };
+        /** @description A way to link a payment method for the plan. */
+        AutopayOption: {
+            /** @description ISO 4217 code of the charges. */
+            currency: string;
+            /** @description `sbp` (a bank account) or `card`. */
+            method: components["schemas"]["DepositMethod"];
+            /** @description The smallest amount one charge can take, decimal string. When less is missing, this much is charged and the rest stays on the balance: say so before the user agrees. Null when there is no such limit. */
+            smallest_charge?: string | null;
+        };
+        /**
+         * @description Whether the plan's fee is charged from a linked payment method.
+         * @enum {string}
+         */
+        AutopayStatus: "off" | "on" | "consent_needed" | "unavailable";
+        /** @description How your plan's fee is paid when the balance doesn't cover it. */
+        AutopayView: {
+            /** Format: date-time */
+            agreed_at?: string | null;
+            agreed_currency?: string | null;
+            /** @description The fee the user agreed to, decimal string. A lower one is charged without asking; a higher one asks again. */
+            agreed_fee?: string | null;
+            currency?: string | null;
+            last_charge?: null | components["schemas"]["ChargeView"];
+            link?: null | components["schemas"]["AutopayLink"];
+            /** @description The plan's fee now, decimal string. Send it back when linking. */
+            monthly_fee?: string | null;
+            /**
+             * Format: date-time
+             * @description When a refused charge will be tried again, or one that waits for its reminder may be made.
+             */
+            next_try_at?: string | null;
+            /** @description What can be linked now. Empty when the feature is off or no paid plan is running. */
+            options: components["schemas"]["AutopayOption"][];
+            payment_method?: null | components["schemas"]["AutopayMethod"];
+            /**
+             * Format: int64
+             * @description How many days one fee pays for.
+             */
+            period_days: number;
+            /** @description For `unavailable`: `payment_method_not_active`, `payment_method_blocked` (the bank stopped charges for a while), `payments_on_hold` or `charges_off`. For `off`: `user` (switched off) or `link_ended`, when it was on before. */
+            reason?: string | null;
+            /**
+             * Format: date-time
+             * @description When the next fee is due. In the past while a renewal is unpaid. Show it with the fee, and send it back as `renews_at` when the user agrees: an unpaid renewal is then charged at once. Without it the user is reminded first, and the charge waits.
+             */
+            renews_at?: string | null;
+            status: components["schemas"]["AutopayStatus"];
         };
         /** @description One second-factor method the user can complete login with. */
         AvailableMethod: {
@@ -14071,6 +17555,11 @@ export type components = {
         } | {
             items: string[];
             ordered: boolean;
+            /**
+             * Format: int32
+             * @description The number an ordered list starts with. Left out when it is 1.
+             */
+            start?: number | null;
             /** @enum {string} */
             type: "list";
         } | {
@@ -14234,6 +17723,42 @@ export type components = {
              */
             share_bps: number;
         };
+        /** @description A photo or a video the bot can send. */
+        BotFile: {
+            /** @description `image/jpeg`, `image/png` or `video/mp4`, read from the file itself. */
+            content_type: string;
+            /** Format: date-time */
+            created_at: string;
+            file_name: string;
+            /**
+             * Format: uuid
+             * @description Put it in `file` of the greeting or of a reminder.
+             */
+            id: string;
+            /** @description `photo` or `video`. */
+            kind: string;
+            /** Format: int64 */
+            size_bytes: number;
+        };
+        BotFileList: {
+            /**
+             * @description The types a file can have.
+             * @example [
+             *       "image/jpeg",
+             *       "image/png",
+             *       "video/mp4"
+             *     ]
+             */
+            content_types: string[];
+            /** @description Newest first. */
+            files: components["schemas"]["BotFile"][];
+            /** @description The longest text of a message with a file, in each language. Formatting marks and link addresses don't count, and an emoji usually counts as two. */
+            max_caption_length: number;
+            /** @description The largest photo, in bytes. */
+            max_photo_bytes: number;
+            /** @description The largest video, in bytes. */
+            max_video_bytes: number;
+        };
         Branding: {
             /** @description Accent colour as `#rrggbb`. Empty means the client uses its bundled palette. */
             accent_color: string;
@@ -14292,6 +17817,8 @@ export type components = {
              * @description Total calls made to the connector since the API started.
              */
             calls: number;
+            /** @description The connector's name as operators set it; null when it has none, then show the slug. */
+            connector_name?: string | null;
             /**
              * Format: int32
              * @description Failures in a row since the last successful call.
@@ -14925,7 +18452,7 @@ export type components = {
             expected_currency?: string | null;
             /** @description Money to put on the card on top of its price, decimal string in the card's currency. Below the provider's minimum load the minimum is used. A card whose starting balance is already in the price (see `starting_balance` in the catalog) gets just this on top. */
             extra_load?: string | null;
-            /** @description The funding connector to pay through; omit to use the first one that issues cards with a top-up and takes `method`. */
+            /** @description The way to pay, as `slug` in `GET /me/funding-options`; omit to use the first one that issues cards with a top-up and takes `method`. The slug of a connector behind a funding route works as the route's. */
             funder_slug?: string | null;
             /** @description Passed to the funding connector with the payment; `return_url` is where the payment page sends the user back. */
             metadata?: {
@@ -14986,7 +18513,7 @@ export type components = {
             design_id?: string | null;
             /** @description Money to put on the card on top of its price, decimal string in the card's currency, as in the order. */
             extra_load?: string | null;
-            /** @description The funding connector to pay through; omit to use the one an order would use. */
+            /** @description The way to pay, as `slug` in `GET /me/funding-options`; omit to use the one an order would use. */
             funder_slug?: string | null;
             /** @description How the person pays: `card`, `crypto`, `bank_transfer` or `sbp`. */
             method: components["schemas"]["DepositMethod"];
@@ -15012,7 +18539,7 @@ export type components = {
             currency: string;
             /** @description What the user owes in card fees, decimal string, in `card_currency`: included in `card_amount` and paid from it first. Zero when nothing is owed. Show it before the payment. */
             debt_withheld: string;
-            /** @description The top-up that issues the card. With `status: redirect_required`, send the user to `redirect_url`; the card is issued once the payment is confirmed. */
+            /** @description The top-up that issues the card. With `status: redirect_required`, send the user to `redirect_url`, or show the SBP link in `sbp_payment_url` as a QR code until `sbp_expires_at` when the deposit has one, as `POST /me/deposits` describes; the card is issued once the payment is confirmed. */
             deposit: Record<string, never>;
             rate?: null | components["schemas"]["OrderRate"];
         };
@@ -15076,6 +18603,10 @@ export type components = {
             currency: string;
             /** @description The issuer's reason, for a `failed` reload. */
             failure_reason?: string | null;
+            /** @description The fee the platform took, decimal string in `currency`: zero for a `failed` top-up, empty while it is open. What was set aside above it went back to the prepay. */
+            fee?: string | null;
+            /** @description What was set aside off the organization's prepay for the fee when the top-up was asked for, decimal string in `currency`; empty when the organization pays no fee on top-ups. */
+            fee_held?: string | null;
             /**
              * Format: uuid
              * @description Set when an organization paid for the reload from its prepay; empty for an operator's reload.
@@ -15665,6 +19196,42 @@ export type components = {
              */
             subscribers: number;
         };
+        /** @description One charge for the plan. */
+        ChargeView: {
+            /** @description What the bank was asked for, the top-up fee included. A `refused` charge has it too, though nothing was taken. Null while the bank wasn't asked. */
+            amount?: string | null;
+            /**
+             * Format: int32
+             * @description The number of the attempt at this renewal, from 1.
+             */
+            attempt: number;
+            /** Format: date-time */
+            created_at: string;
+            currency?: string | null;
+            /**
+             * Format: uuid
+             * @description The top-up the charge was made as.
+             */
+            deposit_id?: string | null;
+            /** @description Why it was refused: a deposit's `failure_kind` (`declined`, `payment_method_blocked`, `payment_method_revoked` and others) or the code a top-up is refused with (`charge_limit`, `payments_on_hold` and others). `not_due`: the renewal was paid or changed before anything was charged. */
+            failure_code?: string | null;
+            /** Format: date-time */
+            finished_at?: string | null;
+            /** Format: uuid */
+            id: string;
+            /** @description What the balance lacked, decimal string. */
+            missing: string;
+            missing_currency: string;
+            /** Format: uuid */
+            payment_method_id: string;
+            /**
+             * Format: date-time
+             * @description The renewal it was made for.
+             */
+            renewal_at: string;
+            /** @description `asked` (about to be made), `sent` (the bank hasn't answered), `paid`, `refused` (nothing was taken) or `unknown` (the answer never came; money that still arrives goes to the balance). */
+            status: string;
+        };
         /**
          * @description One identity check, as the console shows it. Documents and photos stay
          *     with the provider: open the session there by its id.
@@ -15716,6 +19283,26 @@ export type components = {
         CheckState: {
             /** @description `true` when the check passed. */
             ok: boolean;
+        };
+        /** @description The terminal picked and why, kept with the payment. */
+        Choice: {
+            picked_by: components["schemas"]["PickedBy"];
+            /** @description The rule the payment matched. With `picked_by` = `shares` or `history` none of the rule's terminals could take it, so the rule didn't decide. */
+            rule?: string | null;
+            /**
+             * Format: int32
+             * @description Its share.
+             */
+            share: number;
+            /**
+             * Format: int32
+             * @description The sum of the shares it was drawn from. 0 with `picked_by` = `order`: nothing was drawn.
+             */
+            share_total: number;
+            /** @description The terminals that took no part in the draw. */
+            skipped?: components["schemas"]["Skipped"][];
+            /** @description Slug of the terminal. */
+            terminal: string;
         };
         /**
          * @description What the claim is about.
@@ -15989,11 +19576,54 @@ export type components = {
          * @description What running an item from the console does.
          * @enum {string}
          */
-        CompensationAction: "retry" | "return_money";
+        CompensationAction: "retry" | "return_money" | "credit_refund" | "settle_second_payment";
         CompensationPage: {
             items: components["schemas"]["FailedCompensation"][];
             /** Format: int64 */
             total: number;
+        };
+        /**
+         * @description Which payments a rule is for. Every condition that is set has to hold; an
+         *     empty list and a null are not set. A payment whose country, device, system
+         *     or platform is unknown meets no condition on it, `countries_except`
+         *     included.
+         */
+        Conditions: {
+            /**
+             * @description Countries of the payer's address, ISO 3166-1 alpha-2.
+             * @default []
+             */
+            countries: string[];
+            /**
+             * @description Any known country but these.
+             * @default []
+             */
+            countries_except: string[];
+            /**
+             * @description `phone`, `tablet`, `desktop`.
+             * @default []
+             */
+            devices: string[];
+            /**
+             * @description The largest payment the rule is for, itself included.
+             * @default null
+             */
+            max_amount: string | null;
+            /**
+             * @description The smallest payment the rule is for, itself included, in the route's currency.
+             * @default null
+             */
+            min_amount: string | null;
+            /**
+             * @description `site`, `miniapp` (Telegram), `app`.
+             * @default []
+             */
+            platforms: string[];
+            /**
+             * @description `ios`, `android`, `windows`, `macos`, `linux`, `chromeos`.
+             * @default []
+             */
+            systems: string[];
         };
         /**
          * @description Where a lane's configuration came from.
@@ -16149,11 +19779,13 @@ export type components = {
          *     so an operator can recognise them but not recover the value.
          */
         ConnectorView: {
+            /** @description Funding connectors only: whether the operator lets it take new payments. False: the connector is not offered and opens no new payment, while the payments it already has are confirmed and refunded as usual. Always true for other roles. */
+            accepts_new_payments: boolean;
             /** @description Funding connectors only, with `access_mode: granted`: the payment methods that need access. Empty means all of them; the methods not listed stay open to everyone. */
             access_methods: string[];
             /** @description Funding connectors only: who may top up through it. `everyone` (the default), or `granted`: only people given access, by their subscription plan, a promo code or an operator. Always `everyone` for other roles. */
             access_mode: string;
-            /** @description Card connectors only: the provider accounts to watch (keys from the balances endpoint) and the balance, decimal string, under which operators are told once. Empty when nothing is watched. */
+            /** @description Card connectors and the ones that pay users' payments: the provider accounts to watch (keys from the balances endpoint) and the balance, decimal string, under which operators are told once. Empty when nothing is watched. */
             balance_alerts: Record<string, never>;
             /**
              * Format: int32
@@ -16180,6 +19812,8 @@ export type components = {
             created_at: string;
             /** @description Funding connectors only: payment methods it takes, shown to users by `GET /me/funding-options`. */
             deposit_methods: string[];
+            /** @description The name operators see instead of the slug, for example the bank behind this terminal. Null when none is set: show the slug. In other answers the same name is `connector_name`. */
+            display_name?: string | null;
             /**
              * Format: int32
              * @description Card connectors only: minutes a gap between a card's balance on the platform's books and the provider's balance has to last before operators are told. Null: the gap is told once a second reading, about ten minutes after the first, shows it unchanged.
@@ -16196,6 +19830,8 @@ export type components = {
              * @description When the connector last delivered an event that passed its signature check. Null if it never has.
              */
             last_event_at?: string | null;
+            /** @description Funding connectors only: who has closed the connector to new payments, `operator` (`accepts_new_payments` is false) and `license` (its subscription lapsed or the license doesn't include it), either or both. Empty when it takes new payments as far as these two go. Lifting one leaves the other in force. */
+            new_payments_closed_by: string[];
             /** @description Redacted preview of the secret the platform presents when calling the connector. */
             outbound_auth_secret_preview: string;
             /** @description `funder`, `issuer`, `acquirer`, `settler` or `helpdesk`. */
@@ -16240,7 +19876,7 @@ export type components = {
             action: string;
             /** @description `site`, `cabinet`, `miniapp`, `bot`, `hub` or `api`. */
             channel: string;
-            /** @description `registration`, `card_order`, `settings`, `verification`, `unsubscribe` or `cookie_banner`. */
+            /** @description `registration`, `card_order`, `settings`, `verification`, `payment_method`, `subscription`, `unsubscribe` or `cookie_banner`. */
             context: string;
             /** Format: date-time */
             created_at: string;
@@ -16249,7 +19885,7 @@ export type components = {
             /** Format: int64 */
             id: number;
             ip?: string | null;
-            /** @description `terms`, `personal_data`, `marketing`, `cookies_analytics`, `holder_data_transfer`, `dispute_documents_transfer`, `identity_verification` or `biometric_processing`. */
+            /** @description `terms`, `personal_data`, `marketing`, `cookies_analytics`, `holder_data_transfer`, `dispute_documents_transfer`, `identity_verification`, `biometric_processing`, `payment_method_linking` or `recurring_charges`. */
             kind: string;
             /**
              * Format: uuid
@@ -16321,12 +19957,30 @@ export type components = {
             /** @description Whether this changed the stored choice; the same answer twice records nothing. */
             recorded: boolean;
         };
+        /** @description 409 `cost_increased` or `recipient_changed`. */
+        CostIncreased: {
+            /** @description `cost_increased`, or `recipient_changed` when the provider now gives another name for the recipient. */
+            code: string;
+            message: string;
+            /** @description The new quote. Show its `total` and confirm it by its own `quote_id`. Only these two codes have it: any other 409 is just `code` and `message`. */
+            quote?: components["schemas"]["PayoutQuote"];
+        };
         Count: {
             /**
              * Format: int64
              * @description How many tasks the request changed.
              */
             count: number;
+        };
+        /** @description A country QR codes can be paid in. */
+        CountryView: {
+            /** @description ISO 3166-1 alpha-2. */
+            country: string;
+            /** @description Currency of the two limits; it may be another one than the shops'. */
+            limits_currency?: string | null;
+            max_amount?: string | null;
+            /** @description The provider's limits on one payment, decimal strings. Null when it names none. */
+            min_amount?: string | null;
         };
         /** @description What a new token is made from. */
         CreateApiTokenBody: {
@@ -16476,7 +20130,7 @@ export type components = {
             /** @description ISO 4217 code of the amount being paid. */
             currency: string;
             customer?: null | components["schemas"]["CustomerInfo"];
-            /** @description Optional. Slug of the funding connector to use; when omitted, the first configured one handles the deposit. An unknown slug returns 400. */
+            /** @description Optional. The way to top up, as `slug` in `GET /me/funding-options`; when omitted, the first configured one handles the deposit. The slug of a connector behind a funding route works as the route's. An unknown slug returns 400. */
             funder_slug?: string | null;
             issue_card?: null | components["schemas"]["CreateCardBody"];
             /** @description Key/value pairs passed to the funding connector and stored with the deposit. Two keys are understood across connectors: `return_url`, where the provider sends the user back after a 3-D Secure step (used with `redirect_required`), and on test deployments with the mock funder `mock_scenario`, which picks the outcome: `happy` (confirmed at once, the default), `pending` (confirmed about 15 seconds later), `redirect` (a hosted confirmation page where the user approves or declines) or `fail`. Other keys are provider specific. */
@@ -16485,6 +20139,11 @@ export type components = {
             };
             /** @description One of `card`, `crypto`, `bank_transfer`, `sbp`. */
             method: components["schemas"]["DepositMethod"];
+            /**
+             * Format: uuid
+             * @description Pay from a linked payment method, by its `id` in `GET /me/payment-methods`, without going to the bank. `method` has to be that method's; leave `funder_slug` out or send the method's own. The price is that of an ordinary top-up; the charge also has limits of its own. The deposit comes back `confirmed`, `failed`, or `pending` while the bank hasn't answered, and never asks for a redirect.
+             */
+            payment_method_id?: string | null;
             /** @description A promo code for this top-up, to the wallet or to a card. Its discount comes off the commission; bonuses or a gift that come with the code arrive once the top-up is confirmed. Where the method's fee is in the exchange rate, a percentage discount lowers the rate instead, and only the quote prices the rate: send the code to `POST /me/deposits/quotes`. A top-up made from that quote uses the quote's code without being told; another code is refused. With `issue_card`, a code that works on issuing a card lowers the card's price instead and is used up when the card is issued. A code that can't be used answers 400 `promo_code_*` with the reason. `POST /me/codes/validate` checks it first. */
             promo_code?: string | null;
             /**
@@ -16492,6 +20151,8 @@ export type components = {
              * @description Required when `currency` differs from the wallet currency: id of the quote from `POST /me/deposits/quotes` this deposit executes against.
              */
             quote_id?: string | null;
+            /** @description Remember the account or card this top-up is paid from, to top up from it later in one click. Send `true` only when the user ticked it: it is recorded as their consent to linking. Offered where `can_save` is true in `GET /me/funding-options`; the outcome shows in `GET /me/payment-methods`. Can't be sent with `payment_method_id`. */
+            save_payment_method?: boolean;
             /** @description Add your bonuses on top of the top-up: you pay `amount`, the wallet gets `amount` plus what the bonuses add. On by default whenever you have bonuses that can go towards a top-up (only bonuses that came with a payment can). Send `false` to top up without them. The response shows `bonus_units` and `bonus_value` when bonuses were added. */
             use_bonus?: boolean | null;
         };
@@ -16559,6 +20220,35 @@ export type components = {
         };
         /**
          * @example {
+         *       "quote_id": "6f1e9a4c-6c1a-4f8e-9a1f-2b3c4d5e6f70",
+         *       "source": "balance",
+         *       "total": "10.54"
+         *     }
+         */
+        CreatePayoutBody: {
+            /**
+             * Format: uuid
+             * @description The card, with `source` `card`.
+             */
+            card_id?: string | null;
+            /** @description The `charge_amount` of that source, as the user saw it: decimal string. Left out when it was null. */
+            charge_amount?: string | null;
+            /**
+             * Format: uuid
+             * @description The linked account or card, with `source` `payment_method`.
+             */
+            payment_method_id?: string | null;
+            /** Format: uuid */
+            quote_id: string;
+            /** @description Required and true for a payment to a wallet or an account: the user has checked the quote's `recipient` and confirms it. The time is kept with the payment. */
+            recipient_confirmed?: boolean;
+            /** @description `balance`, `card` or `payment_method`, one of the quote's `sources`. */
+            source: string;
+            /** @description The `total` of the quote, as the user saw it: decimal string. */
+            total: string;
+        };
+        /**
+         * @example {
          *       "amount": "5000.00",
          *       "currency": "RUB"
          *     }
@@ -16574,7 +20264,7 @@ export type components = {
              * @description Quote a top-up of this card instead of the wallet: the amount is credited in the card's currency. Pass the same `card_id` to `POST /me/deposits`.
              */
             card_id?: string | null;
-            /** @description The funding connector the deposit will go through (`funder_slug` of `POST /me/deposits`). With `method`, the quote is priced on that method's own terms: its fee, its rate source, its lifetime and its limits. Without it, on the deployment-wide terms. */
+            /** @description The way to top up, as `slug` in `GET /me/funding-options`, the deposit will go through (`funder_slug` of `POST /me/deposits`). With `method`, the quote is priced on that method's own terms: its fee, its rate source, its lifetime and its limits. Without it, on the deployment-wide terms. */
             connector_slug?: string | null;
             /** @description ISO 4217 code of the currency paid; must differ from the currency credited. */
             currency: string;
@@ -16613,6 +20303,8 @@ export type components = {
             /**
              * @description Event patterns to deliver: exact types like `card.created`, prefixes
              *     like `card.*`, or `*`. Empty means all events.
+             *     One-time card codes are the exception: they come only when the list has
+             *     `card.code` itself. For everything and the codes, use `["*", "card.code"]`.
              */
             event_filter?: string[];
             /** @description Your own label for the endpoint. */
@@ -17344,6 +21036,8 @@ export type components = {
              *     paid, in what they paid it in, dated when the payment was confirmed.
              */
             confirmed: components["schemas"]["PeriodMoney"];
+            /** @description The part of `confirmed` charged from linked payment methods to pay shops' QR codes. These have no top-up fee: what they earn is the markup of the payments, in `GET /admin/payouts`. */
+            confirmed_for_payouts: components["schemas"]["PeriodMoney"];
             /** @description Card loads waiting for an operator now, whatever the period. */
             waiting: components["schemas"]["WaitingLoads"];
         };
@@ -18104,7 +21798,9 @@ export type components = {
             /**
              * @description References that help find the movement: the hold key, the ledger
              *     reference, the amount on the card when the wallet paid in another
-             *     currency.
+             *     currency. For an old refund on a closed card that an operator decides
+             *     on, `question` says why it is asked: `left_on_card`, `books_short`,
+             *     `maybe_paid` or `price_returned`.
              */
             context: Record<string, never>;
             /** Format: date-time */
@@ -18121,7 +21817,7 @@ export type components = {
             /** Format: date-time */
             last_failed_at: string;
             object_id: string;
-            /** @description `card`, `deposit`, `card_topup`, `card_transfer`, `subscription` or `closed_card_return`. */
+            /** @description `card`, `deposit`, `card_topup`, `card_transfer`, `subscription`, `closed_card_return`, `deposit_attempt` or `payout`. */
             object_type: string;
             /**
              * Format: int32
@@ -18158,6 +21854,8 @@ export type components = {
              * @description How many times it was run, counting resends from the connector.
              */
             attempts: number;
+            /** @description The connector's name as operators set it; null when it has none, then show the slug. */
+            connector_name?: string | null;
             event_type: string;
             /**
              * Format: date-time
@@ -18215,6 +21913,11 @@ export type components = {
         };
         /** @description A webhook that ran out of attempts. */
         FailedWebhook: {
+            /**
+             * Format: uuid
+             * @description Set for an event on its way to an affiliate's ad tracker.
+             */
+            affiliate_id?: string | null;
             /** Format: int32 */
             attempts: number;
             /**
@@ -18252,8 +21955,9 @@ export type components = {
              * @description Set for an organization's webhook.
              */
             organization_id?: string | null;
-            /** @description Whose webhook it is: the merchant's or the organization's legal name. */
+            /** @description Whose webhook it is: the merchant's or the organization's legal name, or the affiliate's name. */
             owner_name?: string | null;
+            /** @description Where it goes. Only the host for an affiliate's tracker, whose address may hold a secret. */
             url: string;
         };
         /** @description How the platform takes its fee from an organization. */
@@ -18268,6 +21972,11 @@ export type components = {
              * @description The share in basis points: 200 is 2%.
              */
             rate_bps: number;
+        } | {
+            /** @enum {string} */
+            method: "topup_steps";
+            /** @description The rates by turnover: the first step starts at 0, each next one at a higher turnover and with a rate that isn't higher. */
+            steps: components["schemas"]["OrganizationFeeStep"][];
         };
         /** @description One row of the feed. */
         FeedRow: {
@@ -18287,14 +21996,14 @@ export type components = {
              */
             card_id?: string | null;
             currency: string;
-            /** @description What it was: the merchant's name for a card operation, who paid for a reload (`operator` or `organization`), the method for a payment, what was refunded (`deposit` or `payment`) for a refund, where the money went (`wallet` or `card`) for a top-up. */
+            /** @description What it was: the merchant's name for a card operation, who paid for a reload (`operator` or `organization`), the method for a payment, what was refunded (`deposit` or `payment`) for a refund, where the money went (`wallet` or `card`) for a top-up, the shop's name for a payment from the balance. */
             detail?: string | null;
             /**
              * Format: uuid
-             * @description The id of the row in its own list: the card operation, the reload's `reload_id`, the payment, refund or deposit.
+             * @description The id of the row in its own list: the card operation, the reload's `reload_id`, the payment, refund, deposit or payout.
              */
             id: string;
-            /** @description `card_spend` (an operation on one of our cards), `card_reload` (money an operator or an organization put on a card), `payment` (a merchant's payment), `refund` or `deposit` (a top-up). */
+            /** @description `card_spend` (an operation on one of our cards), `card_reload` (money an operator or an organization put on a card), `payment` (a merchant's payment), `refund`, `deposit` (a top-up) or `payout` (a payment a user made from their balance). */
             kind: string;
             /** @description Last four digits of the card, for a card operation and a reload. */
             last4?: string | null;
@@ -18443,29 +22152,130 @@ export type components = {
          */
         FunderMode: "wallet" | "spool" | "mixed";
         /**
-         * @description One way to top up: a funding connector, where its top-ups may land and
-         *     how it takes payment.
+         * @description One way to top up: a funding connector, or a funding route with several
+         *     connectors behind it, where its top-ups may land and how it takes payment.
          */
         FundingOptionView: {
             /** @description Whether a new card can be issued with a top-up through it (`issue_card` on `POST /me/deposits`). */
             issue_card: boolean;
             /** @description What each method costs and allows: the fee and its kind, the quote lifetime, the limits. Draw the form from this. */
             method_terms: components["schemas"]["MethodTermsView"][];
-            /** @description Payment methods it takes: `card`, `crypto`, `bank_transfer`. */
+            /** @description Payment methods it takes: `card`, `crypto`, `bank_transfer`, `sbp`. */
             methods: components["schemas"]["DepositMethod"][];
             /** @description `wallet`: top-ups land on the wallet. `the connector`: on cards only. `mixed`: either. */
             mode: components["schemas"]["FunderMode"];
+            /** @description The name to show for a funding route. Null for a connector of its own: name it by its methods. */
+            name?: string | null;
             /** @description Pass it as `funder_slug` to `POST /me/deposits`. */
             slug: string;
             /** @description Where a top-up through it may land: `wallet`, `card`, or both. */
             targets: components["schemas"]["DepositTarget"][];
         };
         /**
+         * @description A route, whole: what is left out is cleared.
+         * @example {
+         *       "enabled": true,
+         *       "history": {
+         *         "days": 30,
+         *         "keep": true,
+         *         "keep_after": 3,
+         *         "leave": true,
+         *         "leave_after": 2,
+         *         "max_percent": 20
+         *       },
+         *       "method": "sbp",
+         *       "name": "SBP",
+         *       "pricing": {
+         *         "fee_bps": 500,
+         *         "fee_kind": "markup",
+         *         "min_amount": "500",
+         *         "source_currency": "RUB"
+         *       },
+         *       "rules": [
+         *         {
+         *           "conditions": {
+         *             "countries_except": [
+         *               "RU"
+         *             ],
+         *             "platforms": [
+         *               "miniapp"
+         *             ]
+         *           },
+         *           "name": "Mini App abroad",
+         *           "shares": [
+         *             {
+         *               "connector_slug": "indigo-mock-2",
+         *               "share": 100
+         *             }
+         *           ]
+         *         }
+         *       ],
+         *       "terminals": [
+         *         {
+         *           "connector_slug": "indigo-mock",
+         *           "share": 70
+         *         },
+         *         {
+         *           "connector_slug": "indigo-mock-2",
+         *           "max_amount": "50000",
+         *           "share": 30
+         *         }
+         *       ]
+         *     }
+         */
+        FundingRouteBody: {
+            /** @description Has to be `true` in the request that switches `switch_at_risk` on: the operator was told of the double payments and agreed. Not needed to keep it on or to switch it off. */
+            accept_double_payment_risk?: boolean;
+            access_mode?: null | components["schemas"]["AccessMode"];
+            /** @description Off when left out. */
+            enabled?: boolean;
+            /** @description Picking the terminal by the client's earlier payments. Off when left out. */
+            history?: components["schemas"]["HistoryRules"];
+            /** @description Can't be changed once the route exists. */
+            method: components["schemas"]["DepositMethod"];
+            /** @description What the person sees, 1 to 64 characters. */
+            name: string;
+            pricing?: null | components["schemas"]["DepositPricingBody"];
+            /** @description Shares of their own for some payments, asked in this order. Up to 50; none when left out. */
+            rules?: components["schemas"]["Rule"][];
+            /** @description Go on to the next terminal also when the last one never answered, and let the payer ask for another way to pay. The payer can then pay twice, and an operator has to sort out every such payment by hand. Off when left out. */
+            switch_at_risk?: boolean;
+            /** @description At least one, one of them with a share above 0. */
+            terminals: components["schemas"]["TerminalBody"][];
+        };
+        /** @description A funding route. */
+        FundingRouteView: {
+            /** @description `everyone`, or `granted` when only people given access may use it. */
+            access_mode: components["schemas"]["AccessMode"];
+            /** @description The route's code: `slug` in `GET /me/funding-options`, `funder_slug` of a top-up. */
+            code: string;
+            /** Format: date-time */
+            created_at: string;
+            /** @description Whether the route is in force. While it is off, its terminals are ways to top up of their own. */
+            enabled: boolean;
+            /** @description Picking the terminal by the client's earlier payments. */
+            history: components["schemas"]["HistoryRules"];
+            method: components["schemas"]["DepositMethod"];
+            /** @description What the person sees. */
+            name: string;
+            pricing?: null | components["schemas"]["DepositPricingView"];
+            /** @description The verification level a payment by this route needs; null for none. Set in the `verification.require.methods` setting under the route's code. */
+            required_level?: string | null;
+            /** @description Shares of their own for some payments, in the order they are asked. */
+            rules: components["schemas"]["Rule"][];
+            /** @description Whether a payment goes on to the next terminal also when the last one never answered, and the payer may ask for another way to pay. The payer can then pay twice. */
+            switch_at_risk: boolean;
+            /** @description In the operator's order. */
+            terminals: components["schemas"]["TerminalView"][];
+            /** Format: date-time */
+            updated_at: string;
+        };
+        /**
          * @description What a plan, a code or an operator opens: one funding connector, every
          *     method of it or just one.
          */
         FundingUnlock: {
-            /** @description Slug of the funding connector. */
+            /** @description Slug of the funding connector, or the code of a funding route. A connector that is a terminal of a route opens the route. */
             connector_slug: string;
             method?: null | components["schemas"]["DepositMethod"];
         };
@@ -18540,7 +22350,7 @@ export type components = {
          *     }
          */
         GrantBody: {
-            /** @description Slug of the funding connector to open. */
+            /** @description Slug of the funding connector to open, or the code of a funding route. A connector that is a terminal of a route opens the route, for as long as it is one. */
             connector_slug: string;
             /**
              * Format: int32
@@ -18561,6 +22371,19 @@ export type components = {
          * @enum {string}
          */
         GrantSource: "plan" | "code" | "operator";
+        /** @description Which payments a row is about. */
+        Group: {
+            /** @description With `by=amount`: the smallest amount of the row, itself included. */
+            amount_from?: string | null;
+            /** @description With `by=amount`: where the next row starts; null for the last one. */
+            amount_to?: string | null;
+            /** @description The currency the payer pays in. Money is never added across currencies. */
+            currency: string;
+            /** @description The way of paying: `sbp`, `card`, `crypto` or `bank_transfer`; for a merchant's payments `card`, `bank_transfer` or `wallet`. */
+            method?: string | null;
+            /** @description What `by` asked for: a country's two-letter code, `phone`, `ios`, `miniapp` and so on. Null when it is unknown for these payments, and in every row when `by` is left out. */
+            value?: string | null;
+        };
         /** @description How old the selection's daily groups are. */
         GroupAges: {
             /**
@@ -18723,7 +22546,7 @@ export type components = {
             fx_rate?: string | null;
             /** @description Stable id of the entry, unique across kinds. */
             id: string;
-            /** @description `card_purchase`, `card_refund`, `card_issued`, `card_topup`, `card_transfer`, `wallet_deposit`, `card_deposit` (a top-up that went straight onto a card; `pending` until the card is loaded), `deposit_refund`, `fee`, `balance_adjustment`, `bonus`, `closed_card_balance` (what was left on a closed card moving to the card that replaced it: `card` is the old card, `to_card` the new one; `pending` until the issuer returns the money and it is on the new card; if the new card can't take it, the money goes to the wallet and the title says so), `card_fee` (a fee for using the card: a payment, a declined payment, a cash withdrawal), `card_maintenance` (what the card's provider takes for keeping the card, once a month as a rule; nothing was bought, so don't count it as a payment) or `debt_payment` (money that paid card fees owed). More kinds will be added; show an unknown one with its `title`, `amount` and `status`. */
+            /** @description `card_purchase`, `card_refund`, `card_issued`, `card_topup`, `card_transfer`, `wallet_deposit`, `card_deposit` (a top-up that went straight onto a card; `pending` until the card is loaded), `deposit_refund`, `fee`, `balance_adjustment`, `bonus`, `closed_card_balance` (what was left on a closed card moving to the card that replaced it: `card` is the old card, `to_card` the new one; `pending` until the issuer returns the money and it is on the new card; if the new card can't take it, the money goes to the wallet and the title says so), `card_fee` (a fee for using the card: a payment, a declined payment, a cash withdrawal), `card_maintenance` (what the card's provider takes for keeping the card, once a month as a rule; nothing was bought, so don't count it as a payment), `debt_payment` (money that paid card fees owed), `payout` (a payment from the balance, to a shop by its QR code or to somebody's wallet or bank account: `amount` is what left the balance, fees included, `counter_amount` what the shop or the recipient got, `fee` the part of `amount` that is fees) or `card_withdrawal` (money moved from a card to the balance to pay with). More kinds will be added; show an unknown one with its `title`, `amount` and `status`. */
             kind: string;
             merchant?: null | components["schemas"]["HistoryMerchant"];
             /** Format: date-time */
@@ -18744,6 +22567,43 @@ export type components = {
             items: components["schemas"]["HistoryItem"][];
             /** @description Pass as `cursor` for the next, older page; null on the last page. */
             next_cursor?: string | null;
+        };
+        /** @description Picking the terminal by how the client's earlier payments ended. Two rules, each switched on by itself, and both off by default. */
+        HistoryRules: {
+            /**
+             * Format: int32
+             * @description How many days back payments count, 1 to 365. 30 when left out.
+             * @default 30
+             */
+            days: number;
+            /**
+             * @description Send a client back to the terminal their latest payments went through.
+             * @default false
+             */
+            keep: boolean;
+            /**
+             * Format: int32
+             * @description How many payments in a row have to be paid through a terminal for that, 1 to 50. 3 when left out.
+             * @default 3
+             */
+            keep_after: number;
+            /**
+             * @description Send a client to other terminals than the one that keeps failing them.
+             * @default false
+             */
+            leave: boolean;
+            /**
+             * Format: int32
+             * @description How many failures in a row at a terminal that takes, 1 to 50. 3 when left out.
+             * @default 3
+             */
+            leave_after: number;
+            /**
+             * Format: int32
+             * @description The largest part of the route's payments both rules together may direct, in percent, 1 to 100. It is measured over the route's last 100 payments, the new one included. 20 when left out.
+             * @default 20
+             */
+            max_percent: number;
         };
         HolderMailPage: {
             items: components["schemas"]["FailedHolderMail"][];
@@ -18914,6 +22774,14 @@ export type components = {
              * @description Unread items across the whole inbox, not just this page.
              */
             unread_count: number;
+        };
+        /** @description 400 `invalid_recipient`. */
+        InvalidRecipient: {
+            /** @description `invalid_recipient`. */
+            code: string;
+            /** @description The `key` of the detail to correct. Null when it isn't known which. */
+            field?: string | null;
+            message: string;
         };
         InviteBody: {
             /** @description Member's email. A holder account is created if the email is new. */
@@ -19162,7 +23030,7 @@ export type components = {
             /** Format: uuid */
             site_id: string;
             site_name: string;
-            /** @description For a reward: `hold`, `confirmed` or `cancelled`. */
+            /** @description For a reward: `hold`, `confirmed`, `awaiting_payout`, `paid_out` or `cancelled`. */
             status?: string | null;
             /** @description `link` or `code`: what brought the customer. */
             via: components["schemas"]["Via"];
@@ -19425,6 +23293,12 @@ export type components = {
             tags: components["schemas"]["LinkTag"][];
             warnings: components["schemas"]["LinkWarning"][];
         };
+        /**
+         * @description What a link may be charged for. The provider gives a token of its own for
+         *     each, and one is never used for the other.
+         * @enum {string}
+         */
+        LinkKind: "one_click" | "recurring";
         LinkList: {
             /** @description Where new links can open now: `site`, `miniapp` or both. */
             destinations: components["schemas"]["Destination"][];
@@ -19434,6 +23308,11 @@ export type components = {
             code: string;
             name: string;
         };
+        /**
+         * @description Where a link stands.
+         * @enum {string}
+         */
+        LinkStatus: "pending" | "active" | "failed" | "revoked";
         LinkTag: {
             /** @description `utm_source`, `yclid`, `startapp` and so on. */
             name: string;
@@ -19452,6 +23331,8 @@ export type components = {
         LinkView: components["schemas"]["Link"] & {
             /** @description The address to copy and share; empty while the tenant has not set up where the link opens. */
             url?: string | null;
+            /** @description The same address with `{click_id}` where your ad tracker puts its own label of the click. On the site the label is up to 256 letters, digits, `-`, `_`, `.` and `~`; in the Mini App up to 48 letters, digits, `-` and single `_`. It comes back with the events sent to your tracker. */
+            url_with_click_id?: string | null;
         };
         LinkWarning: {
             code: components["schemas"]["WarningCode"];
@@ -19933,6 +23814,62 @@ export type components = {
          */
         MerchantRole: "admin" | "member" | "viewer";
         /**
+         * @description The merchant's shares, whole: what is left out is cleared.
+         * @example {
+         *       "amount_currency": "USD",
+         *       "rules": [
+         *         {
+         *           "conditions": {
+         *             "min_amount": "1000"
+         *           },
+         *           "name": "Large payments",
+         *           "shares": [
+         *             {
+         *               "connector_slug": "gator-mock-2",
+         *               "share": 100
+         *             }
+         *           ]
+         *         }
+         *       ],
+         *       "terminals": [
+         *         {
+         *           "connector_slug": "gator-mock",
+         *           "share": 70
+         *         },
+         *         {
+         *           "connector_slug": "gator-mock-2",
+         *           "share": 30
+         *         }
+         *       ]
+         *     }
+         */
+        MerchantRoutingBody: {
+            /** @description The currency of the amounts in `rules`, needed when a rule has one: a three-letter code. */
+            amount_currency?: string | null;
+            /** @description Shares of their own for some payments, asked in this order. Up to 50; none when left out. */
+            rules?: components["schemas"]["Rule"][];
+            /** @description Connectors assigned to the merchant, one of them with a share above 0. One that is left out has a share of 0. */
+            terminals: components["schemas"]["RuleShare"][];
+        };
+        /** @description How a merchant's payments are shared out. */
+        MerchantRoutingView: {
+            /** @description The currency of the amounts in `rules`. */
+            amount_currency?: string | null;
+            /** @description False: the merchant has no shares, and its connectors are asked by priority alone. */
+            by_shares: boolean;
+            /** Format: uuid */
+            merchant_id: string;
+            /** @description Shares of their own for some payments, in the order they are asked. */
+            rules: components["schemas"]["Rule"][];
+            /** @description Every connector assigned to the merchant, by priority. */
+            terminals: components["schemas"]["MerchantTerminalView"][];
+            /**
+             * Format: date-time
+             * @description Null without shares.
+             */
+            updated_at?: string | null;
+        };
+        /**
          * @description What the payment provider said about a merchant's refund.
          * @example {
          *       "note": "The provider has no record of the refund",
@@ -19947,6 +23884,23 @@ export type components = {
         };
         /** @enum {string} */
         MerchantStatus: "active" | "suspended" | "closed";
+        /** @description A payment connector of the merchant and its part of the payments. */
+        MerchantTerminalView: {
+            /** @description The connector's name as operators set it; null when it has none, then show the slug. */
+            connector_name?: string | null;
+            connector_slug: string;
+            out_reason?: null | components["schemas"]["SkipReason"];
+            /**
+             * Format: int32
+             * @description Lower is asked earlier.
+             */
+            priority: number;
+            /**
+             * Format: int32
+             * @description Its weight against the other connectors. 0: no payment starts with it, but one refused elsewhere can come to it.
+             */
+            share: number;
+        };
         /** @description A merchant and the money of its payments that succeeded. */
         MerchantTotal: {
             /** Format: int64 */
@@ -19988,6 +23942,8 @@ export type components = {
         };
         /** @description What one way of paying through a funding connector costs and allows. */
         MethodTermsView: {
+            /** @description Whether the account or card can be remembered with a top-up this way: offer the choice and send `save_payment_method`. */
+            can_save: boolean;
             /** @description What you may top up this way over 24 hours, in the source currency; null for no limit. */
             daily_limit_per_user?: string | null;
             /**
@@ -20153,7 +24109,7 @@ export type components = {
         };
         /** @description The accruals' money by state. */
         Money: {
-            /** @description Confirmed accruals in a reconciliation that waits for its payout. */
+            /** @description Accruals of a confirmed statement that waits for its payout. */
             awaiting_payout: {
                 [key: string]: string;
             };
@@ -20218,6 +24174,53 @@ export type components = {
             /** @description Where the support button leads. Empty: no support button. */
             support_url?: string | null;
         };
+        MyAffiliateDetails: {
+            /** Format: date-time */
+            changed_at: string;
+            /** @description The values, masked. */
+            details: components["schemas"]["AffiliateDetail"][];
+            /** @description The `code` of the form that was filled in. It may be missing from `forms`: choose another one then. */
+            form: string;
+            form_name: string;
+            /** @description The values in full by `key`, to fill the form with when you change them. Only for `legal`; null for `payout`, where the account is typed anew. */
+            values?: {
+                [key: string]: string;
+            } | null;
+        };
+        MyAffiliateLevels: components["schemas"]["AffiliateLevels"] & {
+            /** @description Your affiliate's level this month. Null: none is reached, or the levels are off. */
+            level?: string | null;
+            progress?: null | components["schemas"]["AffiliateLevelProgress"];
+        };
+        MyAffiliatePayouts: {
+            /** @description Confirmed statements that are in no payout yet, by currency, decimal strings. Empty: nothing waits. */
+            carried_over: {
+                [key: string]: string;
+            };
+            /** @description The threshold's currency. */
+            currency: string;
+            /** @description The documents you still have to hand in for the money you got, oldest payout first. The ones with `blocks` hold back the next payout. */
+            missing_documents: components["schemas"]["AffiliateMissingDocument"][];
+            /** @description Newest first. */
+            payouts: components["schemas"]["AffiliatePayoutCard"][];
+            /** @description The sum of confirmed statements at which a payout is made, decimal string. */
+            threshold: string;
+        };
+        MyAffiliateStatement: {
+            /** @description The rewards in it, newest card first: the product, the rate it came by and the link or code that brought the customer. */
+            accruals: components["schemas"]["Accrual"][];
+            /** @description What happened to it, oldest first. */
+            history: components["schemas"]["AffiliateStatementEvent"][];
+            statement: components["schemas"]["AffiliateStatement"];
+        };
+        MyAffiliateStatements: {
+            /** @description What to fill in at `POST /affiliates/me/details` before you can send one. Empty: nothing. */
+            missing: components["schemas"]["AffiliateMissingDetail"][];
+            /** @description The months you can send a statement for now, oldest first, with the rewards that go into each. */
+            open: components["schemas"]["AffiliateOpenStatement"][];
+            /** @description The ones you sent, newest month first. */
+            statements: components["schemas"]["AffiliateStatement"][];
+        };
         /** @description The API token a call was made with. */
         MyApiToken: {
             /**
@@ -20260,6 +24263,24 @@ export type components = {
             items: components["schemas"]["DebtLine"][];
             /** @description What is owed, per currency; empty when nothing is. */
             total: components["schemas"]["DebtAmount"][];
+        };
+        /** @description An edition of the offer and your affiliate's answer to it. */
+        MyOfferEdition: components["schemas"]["AffiliateOfferEdition"] & {
+            /**
+             * Format: date-time
+             * @description When the owner accepted it. Null: not accepted, or refused.
+             */
+            accepted_at?: string | null;
+            /**
+             * Format: date-time
+             * @description When we told you of it. Null: it was in force when you applied, or you have not been told yet.
+             */
+            notified_at?: string | null;
+            /**
+             * Format: date-time
+             * @description When the owner refused it. Null: not refused, or accepted later.
+             */
+            refused_at?: string | null;
         };
         /**
          * @description A change to your profile on `PATCH /admin/me`. Every field is optional;
@@ -20343,6 +24364,18 @@ export type components = {
             label: string;
             routing_number?: string;
             swift_bic?: string;
+        };
+        /**
+         * @example {
+         *       "data_base64": "/9j/4AAQSkZJRg...",
+         *       "file_name": "hello.jpg"
+         *     }
+         */
+        NewBotFile: {
+            /** @description The file in base64. A `data:` URL prefix is accepted. The type is read from the file itself. */
+            data_base64: string;
+            /** @description The file's name, e.g. `hello.jpg`. */
+            file_name: string;
         };
         /**
          * @example {
@@ -20551,6 +24584,11 @@ export type components = {
              */
             from: string;
             note?: string | null;
+            /**
+             * @description The sum between the campaign's platforms, when it is known already.
+             *     Not together with `utm_source`.
+             */
+            parts?: components["schemas"]["SpendPart"][];
             /** @description Source code. It must be one filled by hand. */
             source: string;
             /** @description What was bought, up to 200 characters. */
@@ -20560,6 +24598,11 @@ export type components = {
              * @description The last day of the period; leave it out for one day.
              */
             to?: string | null;
+            /**
+             * @description The platform inside the campaign the whole sum went to, as
+             *     `utm_source` in its links. Leave it out when the sum is common.
+             */
+            utm_source?: string | null;
         };
         NewSupportMessage: {
             /** @description Up to 10 files. */
@@ -20714,16 +24757,19 @@ export type components = {
             code_discount_bps?: number | null;
             /** @description The product's name on the storefront. */
             name: string;
+            /** @description Changes of `reward` that are announced, nearest first, with the level of now. Cards issued before a change bring the reward of now. */
+            planned: components["schemas"]["AffiliatePlannedRate"][];
             /** Format: uuid */
             product_id: string;
             /**
              * @description What the affiliate gets for a new customer's first card of this
              *     product, decimal string: the affiliate's own rate if one is set,
-             *     else the product's base rate. Empty while neither is set.
+             *     else its level's, else the product's base rate. Empty while none is set.
              */
             reward?: string | null;
             /** @description Currency of `reward`, ISO 4217 code. */
             reward_currency?: string | null;
+            reward_kind?: null | components["schemas"]["RateKind"];
             /** @description One line under the name on the storefront. */
             tagline?: string | null;
         };
@@ -20823,6 +24869,27 @@ export type components = {
             /** Format: uuid */
             user_id: string;
         };
+        /** @description How a user's subscription is paid. */
+        OperatorAutopay: components["schemas"]["AutopayView"] & {
+            /** @description The last 50 charges, newest first. */
+            charges: components["schemas"]["OperatorCharge"][];
+            /**
+             * Format: uuid
+             * @description The charge that helped to pay for the running period.
+             */
+            period_charge_id?: string | null;
+            period_paid_from?: null | components["schemas"]["PaidFrom"];
+        };
+        /** @description A charge as operators see it. */
+        OperatorCharge: components["schemas"]["ChargeView"] & {
+            /** @description The provider's or the platform's words about a refusal. */
+            failure_reason?: string | null;
+        };
+        /** @description A deposit with its whole history. */
+        OperatorDeposit: components["schemas"]["OperatorDepositRow"] & {
+            /** @description The terminals the payment was offered to, in order. One for a deposit outside funding routes. */
+            attempts: components["schemas"]["AttemptView"][];
+        };
         /** @description A top-up as the operator sees it. */
         OperatorDepositRow: {
             /** @description Amount paid, decimal string. */
@@ -20877,9 +24944,17 @@ export type components = {
             card_released: boolean;
             /** @description The card's status, for a top-up onto a card. */
             card_status?: string | null;
+            /** @description What the payment was made from: `phone`, `tablet` or `desktop`. Null when unknown and for deposits made before this was kept. */
+            client_device?: string | null;
+            /** @description `site`, `miniapp` or `app`; null when the client didn't say. */
+            client_platform?: string | null;
+            /** @description `ios`, `android`, `windows`, `macos`, `linux` or `chromeos`; null when unknown. */
+            client_system?: string | null;
             confirmed_amount?: string | null;
             /** Format: date-time */
             confirmed_at?: string | null;
+            /** @description The connector's name as operators set it; null when it has none, then show the slug. */
+            connector_name?: string | null;
             /** @description Slug of the funding connector. */
             connector_slug: string;
             /** Format: date-time */
@@ -20893,7 +24968,7 @@ export type components = {
              * @description When the deposit stops waiting for its payment; null for a deposit without a term.
              */
             expires_at?: string | null;
-            /** @description Why the payment did not go through, in the same words for every provider: `cancelled_by_user` (the payer called it off), `declined` (the provider or the payer's bank refused it), `cancelled` (the provider cancelled it without saying who did), `expired` (nobody paid in time) or `unrecognised` (the provider gave a reason its connector does not know; see `provider_reason_code`). Null when the connector did not say, and for deposits that did not fail. */
+            /** @description Why the payment did not go through, in the same words for every provider: `cancelled_by_user` (the payer called it off), `declined` (the provider or the payer's bank refused it), `cancelled` (the provider cancelled it without saying who did), `expired` (nobody paid in time), `unrecognised` (the provider gave a reason its connector does not know; see `provider_reason_code`), `not_created` (the provider never made the payment), `payer_refused` (the provider takes no payment from this payer, over its anti-fraud or a limit), `payment_method_blocked` (the payer's linked way of paying is blocked for a while) or `payment_method_revoked` (it no longer works). Null when the connector did not say, and for deposits that did not fail. */
             failure_kind?: string | null;
             failure_reason?: string | null;
             /** @description The funding connector's mode when the deposit was made: `wallet`, `the connector` or `mixed`. Decides what a failed card load does. */
@@ -20914,6 +24989,23 @@ export type components = {
             /** @description The card was issued with this top-up. */
             issues_card: boolean;
             method: string;
+            /** @description The payment came through a connector other than the first one asked: that one made no payment, never answered, or the payer asked for another way to pay. */
+            paid_after_switch: boolean;
+            /** @description The payer's bank by the provider's name for it, when the provider says. */
+            payer_bank?: string | null;
+            /** @description That payment method's bank and last digits, when the provider gives them. */
+            payment_method_bank?: string | null;
+            /**
+             * Format: uuid
+             * @description Set when the money was charged from a payment method the user had linked, without going to the bank: its id.
+             */
+            payment_method_id?: string | null;
+            payment_method_last_digits?: string | null;
+            /**
+             * Format: uuid
+             * @description Set when the top-up was made only to pay a shop's QR code from that payment method: the payment's id, see `GET /admin/payouts/{id}`. Such a top-up has no fee of its own.
+             */
+            payout_id?: string | null;
             /** @description The provider's own code for why the payment failed, as it came. */
             provider_reason_code?: string | null;
             provider_reference?: string | null;
@@ -20924,6 +25016,15 @@ export type components = {
              * @description Set when a failed card load sent the money to the wallet instead.
              */
             returned_to_wallet_at?: string | null;
+            route_choice?: null | components["schemas"]["Choice"];
+            /** @description The funding route the deposit came by; `connector_slug` is then the terminal picked for it. Null outside routes. */
+            route_code?: string | null;
+            /** @description The route's name. */
+            route_name?: string | null;
+            /** @description For a payment by SBP: NSPK's id of the operation, often known only once it is paid. */
+            sbp_operation_id?: string | null;
+            /** @description For a payment by SBP: NSPK's id of the QR code, when the provider gives it. Quote it to the provider or the bank when a payment is looked for. */
+            sbp_qr_id?: string | null;
             /** @description `pending`, `redirect_required`, `confirmed` or `failed`. */
             status: string;
             /** @description Where the money goes: `wallet` or `card`. */
@@ -20932,6 +25033,61 @@ export type components = {
             updated_at: string;
             /** @description The user's email. Null if the account was deleted. */
             user_email?: string | null;
+            /** Format: uuid */
+            user_id: string;
+        };
+        /** @description A user's linked payment method as operators see it. */
+        OperatorPaymentMethod: {
+            bank?: string | null;
+            /**
+             * Format: date-time
+             * @description The provider said it is blocked for a while; charges are tried again after this.
+             */
+            blocked_until?: string | null;
+            /** @description The funding connector it was linked through; it works with no other. */
+            connector_slug: string;
+            /** Format: date-time */
+            created_at: string;
+            /**
+             * Format: uuid
+             * @description The top-up it was linked with.
+             */
+            deposit_id?: string | null;
+            /**
+             * Format: date-time
+             * @description When the link stops working. Null when the provider doesn't say.
+             */
+            expires_at?: string | null;
+            /** @description The link works and ends within two weeks. */
+            expires_soon: boolean;
+            /** @description Why it was not linked, in the words of a deposit's `failure_kind`. */
+            failure_kind?: string | null;
+            failure_reason?: string | null;
+            /** Format: uuid */
+            id: string;
+            /** @description `one_click`: for payments the user makes. `recurring`: for charges by a subscription. */
+            kind: components["schemas"]["LinkKind"];
+            /** @description Four at most. */
+            last_digits?: string | null;
+            /** Format: date-time */
+            linked_at?: string | null;
+            method: components["schemas"]["DepositMethod"];
+            provider_reason_code?: string | null;
+            /**
+             * Format: date-time
+             * @description When the provider confirmed that it revoked the link too. Null for a revoked one: it is still being asked, and nothing can be charged meanwhile.
+             */
+            provider_unlinked_at?: string | null;
+            /** @description The operator's reason. For `platform`: `expired` (the term ended), `payer_refused` (a payment from it was not accepted from its payer) or `erased` (the account was). */
+            revoke_reason?: string | null;
+            /** Format: date-time */
+            revoked_at?: string | null;
+            /** @description `user`, `operator`, `provider` (the bank or the payment provider) or `platform`, see `revoke_reason`. */
+            revoked_by?: string | null;
+            /** @description The operator who unlinked it. Null when it wasn't an operator, or their account is gone. */
+            revoked_by_email?: string | null;
+            /** @description `pending`, `active`, `failed` (never became active) or `revoked`. */
+            status: components["schemas"]["LinkStatus"];
             /** Format: uuid */
             user_id: string;
         };
@@ -20950,6 +25106,116 @@ export type components = {
             merchant_name: string;
             method: string;
             status: string;
+        };
+        /** @description A payment from a user's balance, as the operator sees it. */
+        OperatorPayoutRow: {
+            /** @description What the recipient gets, decimal string. */
+            amount: string;
+            /** Format: uuid */
+            card_id?: string | null;
+            card_last4?: string | null;
+            /** @description What the bank was asked for, in `charge_currency`: the sum the user confirmed, without a top-up fee. */
+            charge_amount?: string | null;
+            charge_currency?: string | null;
+            /** @description The top-up is closed as failed, but one of the requests to charge it never got an answer: the money may still come to the user's balance. */
+            charge_unanswered: boolean;
+            connector_name?: string | null;
+            connector_slug: string;
+            /** @description `completed` or `failed`: what the provider said after the payment had ended the other way. Nothing was moved then. */
+            contradicted_by?: string | null;
+            /** @description What it took. Null when it didn't say. */
+            cost?: string | null;
+            cost_currency: string;
+            /** @description The provider's part of `total`, its fee included, as it was held. */
+            cost_wallet: string;
+            /** @description ISO 3166-1 alpha-2. */
+            country?: string | null;
+            /** Format: date-time */
+            created_at: string;
+            currency: string;
+            /**
+             * Format: uuid
+             * @description The top-up that charge was made as; see `GET /admin/deposits/{id}`. Null until the bank was asked.
+             */
+            deposit_id?: string | null;
+            /** @description `confirmed`: that money is on the balance, also after the payment failed. `pending` and `expired`: the bank hasn't said. `failed`: nothing was charged, unless `charge_unanswered` is true. */
+            deposit_status?: string | null;
+            /** Format: date-time */
+            expires_at?: string | null;
+            /** @description `not_sent`, `declined`, `cost_increased`, `qr_expired`, `qr_already_paid`, `recipient_not_found`, `invalid_recipient`, `amount_out_of_range`, `insufficient_funds` (the platform's account at the provider), `unrecognised`, or the platform's own: `quote_expired`, `balance_insufficient`, `source_refused`, `charge_refused` (the bank or a limit stopped the charge from the linked payment method), `payer_refused` (the charge wasn't accepted from its payer and goes back), `switched_off`, `account_blocked`, `provider_unavailable`, `settled_by_operator`. */
+            failure_kind?: string | null;
+            /** @description In the connector's words. */
+            failure_reason?: string | null;
+            /** @description The provider's fee inside `cost_wallet`, when it named one. */
+            fee_wallet?: string | null;
+            /** Format: date-time */
+            finished_at?: string | null;
+            /** @description What was to come off the card or from the linked payment method onto the balance, in `wallet_currency`. Null when the balance covered the payment. */
+            funding_amount?: string | null;
+            /** Format: uuid */
+            id: string;
+            /** @description What stayed with the platform in the end: the markup, and what the provider took less than was held. Null until completed. */
+            kept?: string | null;
+            /** @description `qr`, a shop's QR code, or `recipient`, money sent to a wallet or a bank account. */
+            kind: string;
+            /** @description The markup inside `total`. */
+            markup: string;
+            /** @description The most the provider was allowed to take from the platform's account, in `cost_currency`. */
+            max_cost: string;
+            merchant_city?: string | null;
+            /** @description The shop, as its code named it. Written by whoever made the code. */
+            merchant_name?: string | null;
+            payment_method_bank?: string | null;
+            /**
+             * Format: uuid
+             * @description The linked bank account or card the rest was charged from.
+             */
+            payment_method_id?: string | null;
+            payment_method_last_digits?: string | null;
+            provider_reason_code?: string | null;
+            /** @description The provider's id of the payment. */
+            provider_reference?: string | null;
+            /** @description Units of `wallet_currency` for one of `cost_currency`, as priced. */
+            rate: string;
+            recipient?: null | components["schemas"]["PayoutRecipient"];
+            /**
+             * Format: date-time
+             * @description When the user confirmed that recipient.
+             */
+            recipient_confirmed_at?: string | null;
+            /** Format: date-time */
+            sent_at?: string | null;
+            settle_note?: string | null;
+            /** @description Who said how it ended: `provider`, `platform` or `operator`. */
+            settled_by?: string | null;
+            settled_by_email?: string | null;
+            /** @description `balance`, `card` or `payment_method`. */
+            source: string;
+            /**
+             * Format: date-time
+             * @description Since when operators are asked.
+             */
+            stalled_at?: string | null;
+            /** @description `funding` (money is being taken off the card or charged from the linked payment method), `created` (about to be held), `held` (the provider wasn't asked yet), `sent` (the provider was asked and hasn't said how it ended), `completed` or `failed`. */
+            status: string;
+            /** @description What the user pays, all fees included. */
+            total: string;
+            /** @description The user's email. Null if the account was deleted. */
+            user_email?: string | null;
+            /** Format: uuid */
+            user_id: string;
+            /** @description The payment waits for `POST /admin/payouts/{id}/settle`. */
+            waiting_for_operator: boolean;
+            /** @description Whose answer is missing: `provider`, `card_issuer` while the money is being taken off the card, or `bank` while it is being charged from a linked payment method. Null for a payment that ended or wasn't sent. */
+            waits_for?: string | null;
+            wallet_currency: string;
+            /**
+             * Format: uuid
+             * @description The withdrawal's id at the card's issuer.
+             */
+            withdrawal_id?: string | null;
+            /** @description `pending`, `succeeded` (that money is on the balance, also after the payment failed) or `failed` (it is on the card). */
+            withdrawal_status?: string | null;
         };
         /**
          * @description What the operator refunds, and why.
@@ -20973,6 +25239,8 @@ export type components = {
         OperatorRefundRow: {
             /** @example 10.00 */
             amount: string;
+            /** @description The connector's name as operators set it; null when it has none, then show the slug. */
+            connector_name?: string | null;
             connector_slug: string;
             /** Format: date-time */
             created_at: string;
@@ -21032,6 +25300,8 @@ export type components = {
             /** @description The promo code the rate was priced with. */
             promo_code?: string | null;
         };
+        /** @description Whole payments, whichever terminals they went through. */
+        OrderRow: components["schemas"]["Group"] & components["schemas"]["TerminalFigures"];
         /** @description An amount and its currency. */
         OrgAmount: {
             /** @description Decimal string, e.g. "10.00". */
@@ -21052,7 +25322,7 @@ export type components = {
             currency: string;
             /** @description Your own id for the order, as you sent it. */
             external_id: string;
-            /** @description Why it was rejected or refunded: `insufficient_funds`, `not_charged` or `card_unavailable`. */
+            /** @description Why it was rejected or refunded: `insufficient_funds`, `card_not_ready` (the card's details or balance couldn't be confirmed), `not_charged` or `card_unavailable`. */
             failure_reason?: string | null;
             /**
              * Format: uuid
@@ -21164,9 +25434,10 @@ export type components = {
             /** @description ISO 4217 code of the load amount. Required with `holder_email`. */
             currency?: string | null;
             /**
-             * @description For a card from stock: the price you expect to pay, decimal string. If
-             *     the product's price is different now, the order is refused with
-             *     `price_changed` and nothing is charged.
+             * @description For a card from stock: the most you agree to pay, decimal string. If
+             *     the product costs this much or less, you pay its price, and `price` in
+             *     the answer says how much that was. If it costs more, the order is
+             *     refused with `price_changed` and nothing is charged.
              */
             expected_price?: string | null;
             /**
@@ -21295,10 +25566,12 @@ export type components = {
             card_id: string;
             /** Format: date-time */
             created_at: string;
-            /** @description ISO 4217 code of the amount. */
+            /** @description ISO 4217 code of the amount and the fee. */
             currency: string;
             /** @description Why it failed, for a `failed` operation. */
             failure_reason?: string | null;
+            /** @description For a card top-up, our fee on top of the amount, decimal string: what we set aside for it while the top-up isn't finished, what we took once it is, `0` when it failed or you pay no fee on top-ups. Null for every other operation. */
+            fee?: string | null;
             /** Format: uuid */
             id: string;
             status: components["schemas"]["OrgOperationStatus"];
@@ -21361,6 +25634,17 @@ export type components = {
              *     the details later. Not sent for a card for a person.
              */
             card_details_status?: string | null;
+            /**
+             * @description For a card from stock: what this order was charged, decimal string. A
+             *     repeated order gives the same sum, whatever the product costs now.
+             *     Not sent for a card for a person.
+             */
+            price?: string | null;
+            /**
+             * @description ISO 4217 code of `price`: your billing currency, while `currency` is
+             *     the card's own.
+             */
+            price_currency?: string | null;
         };
         OrgRefreshRequest: {
             /** @description The `remember_token` from the last sign-in or refresh. */
@@ -21394,7 +25678,7 @@ export type components = {
             lines: components["schemas"]["OrgStatementLine"][];
             /** @description The balance at `from`. Decimal string. */
             opening_balance: string;
-            /** @description Purchases and top-ups that are not finished yet, a top-up whose answer got lost included. Their money has already left your balance and shows in the lines; if one fails, the money comes back as a `refund` line under the same `operation_id`. */
+            /** @description Purchases and top-ups that are not finished yet, a top-up whose answer got lost included. Their money, with the fee on a top-up if you pay one, has already left your balance and shows in the lines; if one fails, the money comes back as a `refund` line and the fee as a positive `fee` line, both under the same `operation_id`. */
             pending: components["schemas"]["OrgOperation"][];
             /**
              * Format: date-time
@@ -21454,6 +25738,15 @@ export type components = {
             max_amount?: string | null;
             /** @description Smallest top-up, decimal string in the card's currency, or null when there is no lower limit. */
             min_amount?: string | null;
+        };
+        /** @description A card that was topped up, with what the top-up cost. */
+        OrgToppedUpCardView: components["schemas"]["OrgCardView"] & {
+            /**
+             * @description Our fee on this top-up, decimal string in the top-up's currency, taken
+             *     off your prepay balance on top of the amount. `0` when you pay no fee
+             *     on top-ups.
+             */
+            topup_fee: string;
         };
         /** @description An organization user's profile. */
         OrgUserPublic: {
@@ -21563,6 +25856,16 @@ export type components = {
             /** Format: date-time */
             updated_at: string;
         };
+        /** @description A step of the fee on card top-ups. */
+        OrganizationFeeStep: {
+            /** @description The month's turnover this rate applies from, decimal string in the organization's billing currency. The first step starts at 0. */
+            from: string;
+            /**
+             * Format: int32
+             * @description The rate in basis points: 250 is 2.5%.
+             */
+            rate_bps: number;
+        };
         /**
          * @description What an organization's server key may do. A key carries any set of these;
          *     an empty set reads only. People signed in to the portal are not limited by
@@ -21577,8 +25880,26 @@ export type components = {
         OrganizationRole: "admin" | "member" | "viewer";
         /** @enum {string} */
         OrganizationStatus: "active" | "suspended" | "closed";
-        /** @description One product's stock as organizations see it. */
+        /**
+         * @description One product's stock as organizations see it. A card that can't be sold
+         *     may have more than one reason and counts under each of them.
+         */
         OrganizationStock: {
+            /**
+             * Format: int64
+             * @description How many hours a confirmed balance is good for: the `issuing.stock_balance_max_age_hours` setting.
+             */
+            balance_max_age_hours: number;
+            /**
+             * Format: int64
+             * @description Free cards whose balance was confirmed longer ago than `balance_max_age_hours`. They wait for a new reading.
+             */
+            balance_outdated: number;
+            /**
+             * Format: int64
+             * @description Free cards whose confirmed balance is below the highest included balance promised to an organization for this product.
+             */
+            balance_too_low: number;
             /**
              * Format: int64
              * @description Free cards whose balance the provider has not reported yet. The platform asks for it in the background, a few cards at a time.
@@ -21591,7 +25912,32 @@ export type components = {
             details_incomplete: number;
             /**
              * Format: int64
-             * @description Cards that can be sold to an organization right now: details stored in full, provider balance confirmed and covering the included balance (less what the provider charged for keeping the card in stock), active, free and not on hold.
+             * @description Free cards whose details the connector has not stored yet.
+             */
+            details_missing: number;
+            /**
+             * Format: int64
+             * @description Free cards of a connector that doesn't store card details, so there is nothing to hand over with the card.
+             */
+            details_storage_off: number;
+            /**
+             * Format: int64
+             * @description Free cards that are frozen.
+             */
+            not_active: number;
+            /**
+             * Format: int64
+             * @description Free cards that can't be sold to organizations now, for any of the reasons below.
+             */
+            not_ready: number;
+            /**
+             * Format: int64
+             * @description Free cards an operator or a risk rule put on hold.
+             */
+            on_hold: number;
+            /**
+             * Format: int64
+             * @description Cards that can be sold to an organization right now: details stored in full, provider balance confirmed lately and covering the included balance (less what the provider charged for keeping the card in stock), active, free and not on hold.
              */
             ready: number;
             /**
@@ -21646,6 +25992,11 @@ export type components = {
             /** @description Keep this browser signed in; see `POST /auth/refresh`. */
             remember_me?: boolean;
         };
+        /**
+         * @description Where the fee of the running period came from.
+         * @enum {string}
+         */
+        PaidFrom: "balance" | "payment_method";
         /** @description One balance. */
         PanelBalance: {
             amount: string;
@@ -21796,14 +26147,18 @@ export type components = {
             value: string;
         };
         PatchConnectorBody: {
+            /** @description Funding connectors only: false closes the connector to new payments, true opens it again. Payments already started are finished and refunded either way. To stop the connector altogether, events included, use `status`. */
+            accepts_new_payments?: boolean | null;
             /** @description Funding connectors only: the payment methods that need access when `access_mode` is `granted`, any of `card`, `crypto`, `bank_transfer`, `sbp`. An empty list puts every method behind access. */
             access_methods?: string[] | null;
             /** @description Funding connectors only: `everyone` or `granted`, see the connector's `access_mode`. Takes effect on the next top-up; top-ups already started finish either way. */
             access_mode?: string | null;
-            /** @description Card connectors only: replaces the watched provider accounts. Keys are account ids from the balances endpoint, values the balance (decimal string, zero or more) under which operators are told. An empty object watches nothing. */
+            /** @description Card connectors and the ones that pay users' payments: replaces the watched provider accounts. Keys are account ids from the balances endpoint, values the balance (decimal string, zero or more) under which operators are told. An empty object watches nothing. */
             balance_alerts?: Record<string, never> | null;
             /** @description Funding connectors only: the payment methods it takes, any of `card`, `crypto`, `bank_transfer`, at least one. */
             deposit_methods?: string[] | null;
+            /** @description The name operators see instead of the slug, up to 64 characters. An empty string takes it away, and the slug is shown again. */
+            display_name?: string | null;
             /**
              * Format: int32
              * @description Card connectors only: minutes a gap between a card's balance on the platform's books and the provider's balance has to last before operators are told. Useful when the provider updates a card's balance some time after the transaction. `0` goes back to the default.
@@ -21872,7 +26227,7 @@ export type components = {
             affiliate_discount_bps?: number | null;
             /** @description Open the product to affiliates or close it. */
             affiliate_open?: boolean | null;
-            /** @description The base rate: what an affiliate gets for a new customer's first card of this product, decimal string in the program's reward currency; `null` removes it. Rewards already counted keep their amount. */
+            /** @description The base rate: what an affiliate gets for a new customer's first card of this product, decimal string in the program's reward currency; `null` removes it. Rewards already counted keep their amount. A lower rate is announced to affiliates and starts after `affiliates.terms_notice_days`; a higher one starts at once. Either takes the place of an announced one, and the rate in force sent again changes nothing. */
             affiliate_reward?: string | null;
             /** @description Designs a buyer may pick besides the default. Replaces the list. */
             allowed_design_ids?: string[] | null;
@@ -22127,10 +26482,12 @@ export type components = {
         PaymentDetail: {
             /** @example 99.50 */
             amount: string;
+            /** @description The connectors the payment was offered to, in order. Of a payment made before the platform kept them, only the connector it was with last, or none when nobody took it. */
+            attempts: components["schemas"]["PaymentDetailAttempt"][];
             cleared_amount?: string | null;
             /** Format: date-time */
             cleared_at?: string | null;
-            /** @description The acquirer's connector. */
+            /** @description The acquirer's connector: the one that has the payment, or had it last. Empty when nobody took it. */
             connector_slug?: string | null;
             /** Format: date-time */
             created_at: string;
@@ -22158,6 +26515,43 @@ export type components = {
             /** @description `pending`, `redirect_required`, `succeeded`, `failed` or `no_connector_available`. */
             status: string;
             /** Format: date-time */
+            updated_at: string;
+        };
+        /** @description One connector a merchant's payment was offered to. */
+        PaymentDetailAttempt: {
+            choice?: null | components["schemas"]["Choice"];
+            /** @description Its name as operators set it; null when it has none. */
+            connector_name?: string | null;
+            connector_slug: string;
+            /**
+             * Format: date-time
+             * @description When the connector was asked.
+             */
+            created_at: string;
+            /** @description `declined`: the connector refused to take the payment. `not_created`: there was no payment to begin with. Null while the payment is not over, and for a payment that failed after the connector had taken it. */
+            failure_kind?: string | null;
+            /** @description Why it didn't go through, in the provider's words, or, while `status` is `unknown`, what the last question about it got. */
+            failure_reason?: string | null;
+            /**
+             * Format: date-time
+             * @description When it answered that it has the payment; null when that answer was lost and for older payments.
+             */
+            made_at?: string | null;
+            /**
+             * Format: int32
+             * @description 1 for the first connector asked.
+             */
+            number: number;
+            /** Format: date-time */
+            paid_at?: string | null;
+            /** @description The provider's id of the payment. */
+            provider_reference?: string | null;
+            /** @description `asking` (being asked right now), `unknown` (its answer was lost, the payment may exist, and the platform keeps asking about it), `pending`, `redirect_required` (waits for the payer), `not_created` (it made no payment), `failed` or `paid`. */
+            status: string;
+            /**
+             * Format: date-time
+             * @description The last change.
+             */
             updated_at: string;
         };
         /** @description A refund of the payment. */
@@ -22213,6 +26607,63 @@ export type components = {
              *     waiting count neither way.
              */
             decided: number;
+        };
+        /** @description Your linked payment methods and what can be charged from them. */
+        PaymentMethodList: {
+            /** @description The most over 24 hours, all your payment methods together. */
+            daily_limit?: string | null;
+            limits_currency: string;
+            /** @description The most one charge may take, decimal string in `limits_currency`. Null without a limit. */
+            max_amount?: string | null;
+            /** @description Whether one-click top-ups are offered here. When false, methods linked earlier can still be unlinked. */
+            one_click: boolean;
+            /** @description Newest first. */
+            payment_methods: components["schemas"]["PaymentMethodView"][];
+        };
+        /** @description A payment method you linked. */
+        PaymentMethodView: {
+            /**
+             * Format: date-time
+             * @description When it can be charged again, for `payment_method_blocked` and `charge_paused`.
+             */
+            available_from?: string | null;
+            /** @description The bank, when the provider names it. */
+            bank?: string | null;
+            /** @description Whether a top-up can be charged from it now. */
+            can_charge: boolean;
+            /** Format: date-time */
+            created_at: string;
+            /**
+             * Format: uuid
+             * @description The top-up it was linked with.
+             */
+            deposit_id?: string | null;
+            /**
+             * Format: date-time
+             * @description When the link stops working. Null when the provider doesn't say.
+             */
+            expires_at?: string | null;
+            /** @description The link ends within two weeks: offer to link the method again. */
+            expires_soon: boolean;
+            /** @description The way to pay it is priced as: `slug` in `GET /me/funding-options`. Ask for a quote with it. */
+            funder_slug: string;
+            /**
+             * Format: uuid
+             * @description Send it as `payment_method_id` to `POST /me/deposits` to top up from it.
+             */
+            id: string;
+            /** @description `one_click`: for payments you make yourself. `recurring`: for charges by a subscription. */
+            kind: components["schemas"]["LinkKind"];
+            /** @description The last digits of the account or card, four at most, when the provider gives them. */
+            last_digits?: string | null;
+            /** Format: date-time */
+            linked_at?: string | null;
+            /** @description `sbp` (a bank account) or `card`. Send the same `method` when topping up. */
+            method: components["schemas"]["DepositMethod"];
+            /** @description `pending` (not confirmed yet), `active` or `failed` (it was not linked; shown for a day). */
+            status: components["schemas"]["LinkStatus"];
+            /** @description Why not: `payment_method_pending`, `payment_method_not_active`, `payment_method_blocked` (the bank stopped charges for a while), `charge_paused` (too soon after linking or after a change of the password or sign-in), `payments_on_hold`, `payment_method_unavailable` (its payment provider takes no payments now), `charges_off` or `subscription_only` (linked for the subscription, see `GET /me/subscription/autopay`). Null when it can be charged. */
+            unavailable_reason?: string | null;
         };
         /** @description The customer who paid, as the merchant described them. */
         PaymentPayer: {
@@ -22273,6 +26724,8 @@ export type components = {
         };
         /** @description A payment that topped up the card, and what it can still give back. */
         PaymentView: {
+            /** @description The connector's name as operators set it; null when it has none, then show the slug. */
+            connector_name?: string | null;
             connector_slug: string;
             /** @description What it credited in the card's currency. */
             credited?: string | null;
@@ -22309,6 +26762,26 @@ export type components = {
              *     `currency`.
              */
             top_merchants: components["schemas"]["MerchantTotal"][];
+        };
+        /** @description A wallet or a bank money can be sent to. */
+        PayoutDestinationView: {
+            /** @description Send it back as `destination_code`. */
+            code: string;
+            /** @description ISO 3166-1 alpha-2. */
+            country: string;
+            /** @description What the recipient gets. A wallet that takes two currencies is listed twice. */
+            currency: string;
+            /** @description What to ask about the recipient, in this order. */
+            fields: components["schemas"]["PayoutRecipientField"][];
+            /** @description `ewallet`, `bank_account` or `other`. */
+            kind: string;
+            /** @description Currency of the two limits. */
+            limits_currency?: string | null;
+            max_amount?: string | null;
+            /** @description The provider's limits on one payment, decimal strings. Null when it names none. */
+            min_amount?: string | null;
+            /** @description The wallet's or the bank's name. */
+            name: string;
         };
         /**
          * @description Where to send the money when it can't go back the way it came. Both kinds must be in your own name.
@@ -22357,6 +26830,151 @@ export type components = {
             kind: string;
             /** @description The last four digits, e.g. `•••• 4312`. */
             masked: string;
+        };
+        /** @description The shop, as its code names it. Written by whoever made the code: show it as plain text. For a payment to a wallet or an account only `country` is set. */
+        PayoutMerchant: {
+            city?: string | null;
+            /** @description ISO 3166-1 alpha-2. */
+            country?: string | null;
+            name?: string | null;
+        };
+        /** @description What the balance can be used for besides cards. */
+        PayoutOptions: {
+            qr: components["schemas"]["QrOptions"];
+            recipient: components["schemas"]["RecipientOptions"];
+        };
+        /** @description What a code says and what paying it costs. */
+        PayoutQuote: {
+            /** @description What the shop or the recipient gets, decimal string. */
+            amount?: string | null;
+            /** @description The code names no amount: ask the user for one and send the code again with it. */
+            amount_required: boolean;
+            /** @description The currency of `amount`. Null when the code names no amount and the provider didn't say; go by the country then. */
+            currency?: string | null;
+            /**
+             * Format: date-time
+             * @description When the code can't be paid any more, or the price stops holding. Null when the provider didn't say.
+             */
+            expires_at?: string | null;
+            /** @description The fees inside `total`: `provider_fee` and `service_fee` together. */
+            fee?: string | null;
+            max_amount?: string | null;
+            merchant: components["schemas"]["PayoutMerchant"];
+            /** @description The provider's limits on `amount`, when it names them. */
+            min_amount?: string | null;
+            /** @description The payment provider's fee. Null when it doesn't name it. */
+            provider_fee?: string | null;
+            /**
+             * Format: uuid
+             * @description Confirm the payment with it. Null while `amount_required` is true.
+             */
+            quote_id?: string | null;
+            recipient?: null | components["schemas"]["PayoutRecipient"];
+            /** @description This service's fee. */
+            service_fee?: string | null;
+            /** @description The ways to pay it. */
+            sources: components["schemas"]["SourceView"][];
+            /** @description What the user pays, all fees included, decimal string. Final: it doesn't change after the payment is confirmed. */
+            total?: string | null;
+            /** @description The wallet's currency. */
+            total_currency: string;
+        };
+        /** @description Who a payment to a wallet or a bank account goes to. */
+        PayoutRecipient: {
+            /** @description The `code` of the wallet or bank. */
+            code: string;
+            /** @description What the user filled in, masked. */
+            details: components["schemas"]["PayoutRecipientDetail"][];
+            /** @description `ewallet`, `bank_account` or `other`. */
+            kind: string;
+            /** @description The wallet's or the bank's name. */
+            name: string;
+            /** @description The recipient's name as the payment provider gave it. In full in a quote, for the user to check; masked afterwards. Null when the provider gave none, which says nothing about the recipient. */
+            recipient_name?: string | null;
+        };
+        /** @description One detail of the recipient, as it may be shown. */
+        PayoutRecipientDetail: {
+            /** @description The field's `key`. */
+            key: string;
+            /** @description In English; a frontend may have a label of its own by `key`. */
+            label: string;
+            /** @description Never shown in full to anybody. */
+            secret: boolean;
+            /** @description Masked: the last digits of a number, the first letters of a name. */
+            value: string;
+        };
+        /** @description One detail of the recipient to ask for. */
+        PayoutRecipientField: {
+            /** @description Send the value under this key in `fields`. */
+            key: string;
+            /** @description In English. A frontend may have a label of its own by `key`. */
+            label: string;
+            /** Format: int32 */
+            max_length?: number | null;
+            /**
+             * Format: int32
+             * @description In characters. Null without a limit.
+             */
+            min_length?: number | null;
+            /** @description A regular expression the whole value has to match. Null when there is none. */
+            pattern?: string | null;
+            required: boolean;
+            /** @description Hide it while it is typed. It is never shown in full afterwards. */
+            secret: boolean;
+            /** @description `text`, `digits` (digits only, leading zeros count), `phone` (with the country code, like `+66812345678`) or `email`. */
+            type: string;
+        };
+        /** @description A payment from the balance. */
+        PayoutView: {
+            /** @description What the shop or the recipient gets, decimal string. */
+            amount: string;
+            /** Format: uuid */
+            card_id?: string | null;
+            /** @description What is charged from it, decimal string in `charge_currency`. Null when the balance covered the payment. */
+            charge_amount?: string | null;
+            charge_currency?: string | null;
+            /** Format: date-time */
+            created_at: string;
+            currency: string;
+            /**
+             * Format: date-time
+             * @description When the code can't be paid any more, or the price stops holding.
+             */
+            expires_at?: string | null;
+            /** @description Set on a failed payment: `qr_expired`, `qr_already_paid`, `cost_increased` or `quote_expired` (ask for a new quote), `recipient_not_found`, `invalid_recipient`, `amount_out_of_range`, `insufficient_funds`, `card_refused` (no money came off the card), `charge_refused` (the bank or a limit stopped the charge from the linked method), `declined`, `unavailable` or `other`. More may come; treat an unknown one as `other`. */
+            failure_code?: string | null;
+            /** @description The fees inside `total`. */
+            fee: string;
+            /** Format: date-time */
+            finished_at?: string | null;
+            /** @description What was taken off the card for this payment, decimal string. Null when the balance covered it. */
+            from_card?: string | null;
+            /** Format: uuid */
+            id: string;
+            /** @description `qr`, a shop's QR code, or `recipient`, money sent to a wallet or a bank account. More kinds will come. */
+            kind: string;
+            merchant: components["schemas"]["PayoutMerchant"];
+            /** @description Set on a failed payment: where the money is. `balance`: also what was taken off the card or charged from the linked method, it isn't sent back there, and the next payment spends it first. `card` or `account`: nothing ever left the card or the linked method. `unknown`: the bank hasn't said whether it charged the linked method; if it did, the money will be on the balance. `returning`: the charge wasn't accepted from its payer and goes back to them. */
+            money?: string | null;
+            /**
+             * Format: uuid
+             * @description The linked account or card, for `payment_method`.
+             */
+            payment_method_id?: string | null;
+            recipient?: null | components["schemas"]["PayoutRecipient"];
+            /**
+             * Format: date-time
+             * @description When the user confirmed that recipient.
+             */
+            recipient_confirmed_at?: string | null;
+            /** @description `balance`, `card` or `payment_method`. */
+            source: string;
+            /** @description `funding` (the money is being taken off the card, or the bank is being asked to charge the linked method), `processing`, `completed` (the recipient has the money) or `failed` (it doesn't, and yours is where `money` says). */
+            status: string;
+            /** @description What the user pays, fees included. Held while the payment is under way, and given back in full when it fails. */
+            total: string;
+            /** @description The wallet's currency. */
+            total_currency: string;
         };
         PayrollBody: {
             /** @description ISO 4217 code used for every run in the batch. */
@@ -22430,6 +27048,11 @@ export type components = {
             /** @description Permission key, e.g. `merchants.read`. */
             key: string;
         };
+        /**
+         * @description What decided the choice.
+         * @enum {string}
+         */
+        PickedBy: "shares" | "rule" | "history" | "order";
         Placeholder: {
             description: string;
             name: string;
@@ -22533,7 +27156,7 @@ export type components = {
             value: Record<string, never>;
         };
         PreferencesBody: {
-            /** @description Replaces the switches. `security` and `money` keep at least one outward channel whatever is sent. */
+            /** @description The switches to change, e.g. `{"card": {"push": false}}`. Those left out keep their value. `security` and `money` keep at least one outward channel whatever is sent. */
             categories?: Record<string, never> | null;
             /** @description `en`, `ru`, `de`, `es`, `fr`, `pt-BR`, `zh-Hans`, or null for automatic. Leave it out to keep the current value. A notification with no text in the chosen language comes in English. */
             locale?: string | null;
@@ -22557,8 +27180,8 @@ export type components = {
             mail_unsubscribed_at?: string | null;
             /**
              * @description How they left: `link` (the page the email links to), `one_click` (the
-             *     mail client's unsubscribe button), or `postmark:<reason>` (the
-             *     provider, e.g. after a spam complaint).
+             *     mail client's unsubscribe button), `hub` (an operator did it), or
+             *     `postmark:<reason>` (the provider, e.g. after a spam complaint).
              */
             mail_unsubscribed_via?: string | null;
             /** @description Channel to use first when it can reach the user; null = automatic (a mobile app, else the device used most recently). */
@@ -22640,12 +27263,18 @@ export type components = {
         ProductRates: {
             /** @description The product is open to affiliates. */
             affiliate_open: boolean;
+            applies?: null | components["schemas"]["RateKind"];
             /** @description The base rate in force, decimal string; empty when there is none. */
             base?: string | null;
             base_currency?: string | null;
-            /** @description The affiliate's own rate in force, decimal string; empty when there is none and the base rate applies. */
+            base_planned?: null | components["schemas"]["AffiliatePlannedRate"];
+            /** @description The affiliate's own rate in force, decimal string; empty when there is none, and then the level's or the base rate applies. */
             individual?: string | null;
             individual_currency?: string | null;
+            individual_planned?: null | components["schemas"]["AffiliatePlannedRate"];
+            /** @description What the affiliate's level pays this month, decimal string; empty when it has no level, the level has no rate for the product, or the levels are off. */
+            level?: string | null;
+            level_currency?: string | null;
             /** Format: uuid */
             product_id: string;
             product_name: string;
@@ -23033,13 +27662,67 @@ export type components = {
             /** @description New value, as a string. Validated against the setting's constraint. */
             value: string;
         };
+        /** @description Paying shops' QR codes. */
+        QrOptions: {
+            /** @description Whether to offer it at all. When false the other fields are empty. */
+            available: boolean;
+            /** @description Where codes can be paid. Empty with `available` true: the provider doesn't publish a list, and reading the code tells. */
+            countries: components["schemas"]["CountryView"][];
+            /** @description The most a day (UTC). */
+            daily_limit?: string | null;
+            limits_currency: string;
+            /** @description The most one payment may take, fees included, decimal string in `limits_currency`. Null without a limit. */
+            max_amount?: string | null;
+            /** @description The most a calendar month (UTC). */
+            monthly_limit?: string | null;
+            /** @description The verification level it takes. Null when none. */
+            required_level?: string | null;
+            /** @description `balance`, `card`, `payment_method` (a bank account or a card the user linked), those of them that are on. With `card` and `payment_method` the balance is spent first and only the rest is taken from there. The quote says which cards and linked methods can pay. */
+            sources: string[];
+            /** @description True when the user doesn't hold that level yet. */
+            verification_needed: boolean;
+        };
+        /**
+         * @description A code to read. No `Debug`: the text may name a person.
+         * @example {
+         *       "amount": "250000",
+         *       "currency": "VND",
+         *       "payload": "00020101021153037045802VN5910Mock Store6005Hanoi63048787"
+         *     }
+         */
+        QuoteQrBody: {
+            /** @description Only for a code without an amount: what the user typed, decimal string in the shop's currency. */
+            amount?: string | null;
+            /** @description The shop's currency, as `currency` of the first answer named it. Required with `amount`. */
+            currency?: string | null;
+            /** @description The text of the scanned QR code, unchanged. */
+            payload: string;
+        };
+        /**
+         * @description Who to send money to, and how much. No `Debug`: the details are personal.
+         * @example {
+         *       "amount": "1500",
+         *       "destination_code": "th_mock_wallet",
+         *       "fields": {
+         *         "phone": "+66812345678"
+         *       }
+         *     }
+         */
+        QuoteRecipientBody: {
+            /** @description What the recipient gets, decimal string in the destination's currency. */
+            amount: string;
+            /** @description `code` of one of `recipient.destinations` in `GET /me/payouts/options`. */
+            destination_code: string;
+            /** @description The recipient's details by the `key` of the destination's `fields`. Leave out an optional one the user didn't fill in. */
+            fields: Record<string, never>;
+        };
         /**
          * @description A rate-locked funding quote. Pay `source_amount` in `source_currency` and
          *     the wallet is credited `credited_amount` in `credited_currency`. Execute it
          *     by passing `id` as `quote_id` to `POST /me/deposits` before `expires_at`.
          */
         QuoteView: {
-            /** @description The funding connector and method the quote was priced for, when the request named them. The deposit has to go through the same pair. */
+            /** @description The way to top up and the method the quote was priced for, when the request named them. The deposit has to go through the same pair. A quote asked for a connector behind a funding route comes back with the route's code; the deposit may name either. */
             connector_slug?: string | null;
             /**
              * @description Amount the wallet will be credited, net of spread, at the locked rate.
@@ -23114,14 +27797,14 @@ export type components = {
          *     }
          */
         RateBody: {
-            /** @description What the affiliate gets for a new customer's first card of this product, decimal string in the program's reward currency; `null` removes the affiliate's own rate, and the product's base rate applies again. */
+            /** @description What the affiliate gets for a new customer's first card of this product, decimal string in the program's reward currency; `null` removes the affiliate's own rate, and its level's or the product's base rate applies again. */
             amount?: string | null;
         };
         /**
          * @description Which rate an amount came from.
          * @enum {string}
          */
-        RateKind: "individual" | "base";
+        RateKind: "individual" | "level" | "base";
         RatingAnswer: {
             /** @description What could be better, in your words. Optional. */
             comment?: string | null;
@@ -23209,6 +27892,26 @@ export type components = {
             email?: string | null;
             /** Format: uuid */
             user_id: string;
+        };
+        /** @description Sending money to somebody's wallet or bank account. */
+        RecipientOptions: {
+            /** @description Whether to offer it at all. When false the other fields are empty. */
+            available: boolean;
+            /** @description The most a day (UTC), apart from payments by QR code. */
+            daily_limit?: string | null;
+            /** @description Where money can be sent. */
+            destinations: components["schemas"]["PayoutDestinationView"][];
+            limits_currency: string;
+            /** @description The most one payment may take, fees included, decimal string in `limits_currency`. Null without a limit. */
+            max_amount?: string | null;
+            /** @description The most a calendar month (UTC), apart from payments by QR code. */
+            monthly_limit?: string | null;
+            /** @description The verification level it takes. Null when none. */
+            required_level?: string | null;
+            /** @description Always `balance`. */
+            sources: string[];
+            /** @description True when the user doesn't hold that level yet. */
+            verification_needed: boolean;
         };
         /** @description What became of an uploaded recipient list. */
         RecipientUpload: {
@@ -23443,6 +28146,8 @@ export type components = {
         RefundView: {
             /** @example 10.00 */
             amount: string;
+            /** @description The connector's name as operators set it; null when it has none, then show the slug. */
+            connector_name?: string | null;
             connector_slug: string;
             /** Format: date-time */
             created_at: string;
@@ -23760,6 +28465,10 @@ export type components = {
              */
             offer_version?: number | null;
         };
+        RetryCompensationBody: {
+            /** @description The item's `context.question` as you saw it when you decided. */
+            question?: string | null;
+        };
         RevealResponse: {
             billing_address?: null | components["schemas"]["Address"];
             cardholder?: null | components["schemas"]["CardholderView"];
@@ -23900,6 +28609,27 @@ export type components = {
             /** @description What went wrong. */
             error: string;
         };
+        /** @description Shares of their own for some of a route's payments. */
+        Rule: {
+            /** @description At least one condition. */
+            conditions: components["schemas"]["Conditions"];
+            /** @description A rule that is off is passed by. On when left out. */
+            enabled?: boolean;
+            /** @description Kept with every payment the rule matched, 1 to 64 characters. Unique in the route. */
+            name: string;
+            /** @description A terminal of the route that is not listed gets nothing by this rule. */
+            shares: components["schemas"]["RuleShare"][];
+        };
+        /** @description A terminal's share under a rule. */
+        RuleShare: {
+            /** @description Slug of a terminal of the route. */
+            connector_slug: string;
+            /**
+             * Format: int32
+             * @description 0 to 10000: its weight against the rule's other terminals.
+             */
+            share: number;
+        };
         RunImport: {
             /**
              * Format: date
@@ -23955,6 +28685,41 @@ export type components = {
         SearchBody: {
             /** @description The payer's phone number, in any spelling. */
             phone: string;
+        };
+        /**
+         * @description Why the operator decided so.
+         * @example {
+         *       "note": "The client asked for the money back in chat"
+         *     }
+         */
+        SecondPaymentBody: {
+            /** @description Required, up to 500 characters. Kept with the payment and in the audit log. */
+            note: string;
+        };
+        /** @description A second payment of the deposit and what an operator did about it. */
+        SecondPaymentView: {
+            /** @description What went to the client's wallet, after the commission. */
+            credited_amount?: string | null;
+            credited_currency?: string | null;
+            /** Format: date-time */
+            decided_at?: string | null;
+            /** Format: uuid */
+            decided_by?: string | null;
+            decided_by_email?: string | null;
+            /** @description `refund`, `credit`, or `closed` when its item was closed by hand. Null while nobody has decided: then both actions are open. */
+            decision?: string | null;
+            note?: string | null;
+            refund_failure_reason?: string | null;
+            /** Format: uuid */
+            refund_id?: string | null;
+            refund_reference?: string | null;
+            /** @description `pending`, `succeeded` or `failed`. After `failed` both actions are open again. */
+            refund_status?: string | null;
+            /**
+             * Format: date-time
+             * @description When the money went back or was credited. Null with a `decision`: it is on its way, and the same action can be sent again to finish it.
+             */
+            settled_at?: string | null;
         };
         /** @description A blocked address or subnet. */
         SecurityBlock: {
@@ -24070,6 +28835,38 @@ export type components = {
             remote_ip?: string | null;
             /** @description Browser or client that opened the session, if known. */
             user_agent?: string | null;
+        };
+        /**
+         * @example {
+         *       "currency": "USD",
+         *       "metadata": {
+         *         "return_url": "https://example.com/subscription"
+         *       },
+         *       "method": "sbp",
+         *       "monthly_fee": "9.99"
+         *     }
+         */
+        SetAutopayBody: {
+            /** @description ISO 4217 code of that fee. */
+            currency: string;
+            customer?: null | components["schemas"]["CustomerInfo"];
+            /** @description Passed to the payment provider when linking. `return_url`: where the provider sends the user back from `redirect_url`. */
+            metadata?: {
+                [key: string]: string;
+            };
+            method?: null | components["schemas"]["DepositMethod"];
+            /** @description The fee the user saw and agreed to, decimal string. */
+            monthly_fee: string;
+            /**
+             * Format: uuid
+             * @description Go on with one linked for this plan before: an active `recurring` one from `GET /me/payment-methods`.
+             */
+            payment_method_id?: string | null;
+            /**
+             * Format: date-time
+             * @description `renews_at` as the user saw it next to the fee. When the renewal is closer than the reminder would be, agreeing with this date in sight takes the reminder's place. Without it the user is reminded first, and the charge waits.
+             */
+            renews_at?: string | null;
         };
         /**
          * @example {
@@ -24189,6 +28986,18 @@ export type components = {
         SettleNoteBody: {
             /** @description Why. Kept on the deposit and in the audit log. */
             note: string;
+        };
+        /**
+         * @example {
+         *       "note": "The provider's support found no payment with this id",
+         *       "outcome": "not_paid"
+         *     }
+         */
+        SettlePayoutBody: {
+            /** @description What was checked and where. Required, 1000 characters at most; kept with the payment and in the audit log. */
+            note: string;
+            /** @description `paid` or `not_paid` when the provider's answer is missing, `withdrawn` or `not_withdrawn` when the card issuer's is, `not_charged` when the bank's is. See `waits_for`. */
+            outcome: string;
         };
         /**
          * @description What the provider said about a refund.
@@ -24394,6 +29203,16 @@ export type components = {
             checked?: boolean;
             status?: null | components["schemas"]["SourceStatus"];
         };
+        /**
+         * @description Why a terminal was left out of the draw.
+         * @enum {string}
+         */
+        SkipReason: "closed" | "unavailable" | "not_supported" | "amount_out_of_range" | "no_share" | "already_tried" | "history";
+        /** @description A terminal left out, and why. */
+        Skipped: {
+            reason: components["schemas"]["SkipReason"];
+            terminal: string;
+        };
         Source: {
             /** @description The directory's campaigns tied to this source. */
             campaigns: components["schemas"]["SourceCampaign"][];
@@ -24447,6 +29266,41 @@ export type components = {
          * @enum {string}
          */
         SourceStatus: "active" | "disabled";
+        /** @description One way to pay a quote. */
+        SourceView: {
+            /** @description Its bank, when the provider names it. */
+            bank?: string | null;
+            /**
+             * Format: uuid
+             * @description The card, for `card`; send it back as `card_id`.
+             */
+            card_id?: string | null;
+            card_last4?: string | null;
+            /** @description The name the holder gave the card. */
+            card_name?: string | null;
+            /** @description What the bank takes from the linked method, decimal string in `charge_currency`. Show it: it is final, and there is no top-up fee in it. Send it back as `charge_amount`. Null when the balance covers the payment, and for the other sources. */
+            charge_amount?: string | null;
+            charge_currency?: string | null;
+            /** @description False when there isn't enough money this way. */
+            enough: boolean;
+            /** @description What comes off the balance as it is now, decimal string in `total_currency`. */
+            from_balance: string;
+            /** @description What is taken off the card onto the balance first. If the payment then fails, this money stays on the balance. */
+            from_card: string;
+            /** @description Its last digits, four at most, when the provider gives them. */
+            last_digits?: string | null;
+            /** @description `sbp` (a bank account) or `card`, for `payment_method`. */
+            method?: string | null;
+            /**
+             * Format: uuid
+             * @description The linked account or card, for `payment_method`; send it back as `payment_method_id`.
+             */
+            payment_method_id?: string | null;
+            /** @description `balance`, `card` or `payment_method`; send it back as `source`. */
+            source: string;
+            /** @description More than zero when the smallest sum the method can take is more than the payment needs: this much of the charge stays on the balance, in `total_currency`. Say so before the user confirms. */
+            stays_on_balance: string;
+        };
         /** @description One day of an entry. */
         SpendDay: {
             /** @example 4285.72 */
@@ -24484,6 +29338,7 @@ export type components = {
             note?: string | null;
             source: string;
             source_name: string;
+            split?: null | components["schemas"]["SpendSplit"];
             /** @description What was bought: "Post at a blogger's, 12 November". */
             title: string;
             /** Format: date */
@@ -24491,7 +29346,17 @@ export type components = {
             /** Format: date-time */
             updated_at: string;
             updated_by_email?: string | null;
+            /**
+             * @description The platform the whole entry was spent on; null when none is named or
+             *     the entry is split.
+             */
+            utm_source?: string | null;
         };
+        /**
+         * @description Why what a group cost is not known in full.
+         * @enum {string}
+         */
+        SpendGap: "spend_not_split" | "split_exceeds_total" | "spend_imported" | "rate_missing" | "platform_unknown" | "tag_without_spend";
         /**
          * @description A line of the spend list: an entry made by hand, or what one campaign of
          *     an ad account cost over the days asked for.
@@ -24521,6 +29386,7 @@ export type components = {
             origin: string;
             source: string;
             source_name: string;
+            split?: null | components["schemas"]["SpendSplit"];
             /** @description What was bought, or the campaign's name in the ad account. */
             title: string;
             /** Format: date */
@@ -24528,6 +29394,11 @@ export type components = {
             /** Format: date-time */
             updated_at: string;
             updated_by_email?: string | null;
+            /**
+             * @description The platform the whole entry was spent on; null when none is named or
+             *     the entry is split.
+             */
+            utm_source?: string | null;
         };
         SpendList: {
             /** Format: date */
@@ -24544,9 +29415,27 @@ export type components = {
             /** @description Days inside the range only, per currency. */
             totals: components["schemas"]["SpendTotal"][];
         };
+        /** @description What one platform took of an entry. */
+        SpendPart: {
+            /**
+             * @description Its part of the amount, in the entry's currency.
+             * @example 200.00
+             */
+            amount: string;
+            /**
+             * @description Its part of the fees; none when left out.
+             * @example 0.00
+             */
+            fees?: string | null;
+            /**
+             * @description The platform, as `utm_source` in the campaign's links names it. Kept in lower case.
+             * @example youtube
+             */
+            utm_source: string;
+        };
         /**
-         * @description Fields to change; what is left out stays. An empty `campaign` or `note`
-         *     clears it.
+         * @description Fields to change; what is left out stays. An empty `campaign`,
+         *     `utm_source` or `note` clears it.
          */
         SpendPatch: {
             amount?: string | null;
@@ -24556,10 +29445,47 @@ export type components = {
             /** Format: date */
             from?: string | null;
             note?: string | null;
+            /**
+             * @description The entry between platforms. The list replaces the one before it, so
+             *     sending it again changes nothing; an empty one takes the split away.
+             */
+            parts?: components["schemas"]["SpendPart"][] | null;
             source?: string | null;
             title?: string | null;
             /** Format: date */
             to?: string | null;
+            /** @description Puts the whole entry on one platform and drops its parts. */
+            utm_source?: string | null;
+        };
+        /** @description How an entry is split between platforms, and what is left. */
+        SpendSplit: {
+            /**
+             * @description A warning: the parts add up to more than the amount or the fees. The
+             *     reports count the entry's own sum and leave its platforms out until
+             *     this is corrected.
+             */
+            exceeds_total: boolean;
+            /**
+             * @description What no part takes of the amount; zero when the parts take it all.
+             * @example 160.00
+             */
+            not_split_amount: string;
+            /**
+             * @description What no part takes of the fees.
+             * @example 0.00
+             */
+            not_split_fees: string;
+            /**
+             * @description By how much the parts are over the amount.
+             * @example 0.00
+             */
+            over_amount: string;
+            /**
+             * @description By how much the parts are over the fees.
+             * @example 0.00
+             */
+            over_fees: string;
+            parts: components["schemas"]["SpendPart"][];
         };
         /** @description Spend inside the range in one currency. */
         SpendTotal: {
@@ -24675,6 +29601,40 @@ export type components = {
             /** @description `running`, `done`, `stopped` (the provider refused three times in a row) or `canceled`. */
             status: string;
         };
+        /** @description One card of a product's stock and whether an organization can buy it. The card's details are never here. */
+        StockCard: {
+            /** @description The balance the provider last confirmed, decimal string. */
+            balance?: string | null;
+            /** @description Where the next balance check stands: `queued` (asked for, waits its turn), `due` (one of the next rounds asks for it), `failed` (the provider gave no balance last time; it is asked again by itself), `up_to_date` (checked lately, nothing to do) or `off` (nobody will ask: the background check is switched off, or the card or its connector isn't active). */
+            balance_check: string;
+            /**
+             * Format: date-time
+             * @description When the provider was last asked for the balance and gave none; null once it answers.
+             */
+            balance_check_failed_at?: string | null;
+            /**
+             * Format: date-time
+             * @description When the provider last confirmed the balance.
+             */
+            balance_checked_at?: string | null;
+            balance_currency?: string | null;
+            /** @description The card's status, `active` or `frozen`; a card held for an order may have any. */
+            card_status: string;
+            /** Format: date-time */
+            created_at: string;
+            /**
+             * Format: date-time
+             * @description When an order was last refused because the card's stored details couldn't be confirmed right before the sale.
+             */
+            details_check_failed_at?: string | null;
+            /** Format: uuid */
+            id: string;
+            last4?: string | null;
+            /** @description Why organizations can't buy the card; empty unless `state` is `not_ready`. There may be several: `not_active` (the card is frozen), `on_hold` (an operator or a risk rule holds it), one of `details_storage_off` (the connector doesn't store card details), `details_missing` (it hasn't stored this card's yet) or `details_incomplete` (something is missing from them, for example the CVV), and one of `balance_unknown` (the provider hasn't confirmed a balance), `balance_outdated` (it did, longer ago than allowed) or `balance_too_low` (the balance is below the highest one promised to an organization). */
+            reasons: string[];
+            /** @description `ready` (an organization can buy it now), `reserved` (held for an organization's order) or `not_ready`. */
+            state: string;
+        };
         /** @description One card of a batch as it comes from the provider. No `Debug`: the code is in it. */
         StockCardBody: {
             /** @description The activation code that came with it. */
@@ -24714,10 +29674,11 @@ export type components = {
             affiliate_discount_bps?: number | null;
             /** @description Open to affiliates: they see it among the offers, make links to it, and their promo codes work on it. */
             affiliate_open: boolean;
-            /** @description The base rate: what an affiliate gets for a new customer's first card of this product, decimal string. An affiliate's own rate, set in their card, wins over it. Null: no base rate. */
+            /** @description The base rate: what an affiliate gets for a new customer's first card of this product, decimal string. An affiliate's own rate, set in their card, wins over it, and so does the rate of the affiliate's level. Null: no base rate. */
             affiliate_reward?: string | null;
             /** @description Currency of `affiliate_reward`, ISO 4217 code. */
             affiliate_reward_currency?: string | null;
+            affiliate_reward_planned?: null | components["schemas"]["AffiliatePlannedRate"];
             /** @description Other designs a buyer may pick. */
             allowed_design_ids: string[];
             /** @description Selling points, one per entry, in the order they are listed. */
@@ -25160,12 +30121,17 @@ export type components = {
             /** @description Spend per sign-up; null when the spend is not known or nobody signed up. */
             registration_price?: string | null;
             /**
-             * @description Spend with fees; null where nothing ties it to the group: an invoice
-             *     for a campaign doesn't say what each platform cost.
+             * @description Spend with fees that is tied to the group. With `spend_gaps` it is
+             *     the known part only, null when nothing is known.
              */
             spend?: string | null;
             /** @description Margin per unit of spend; null when the spend is not known or zero. */
             spend_coverage?: string | null;
+            /**
+             * @description Why the spend is not known in full. Empty when it is; otherwise the
+             *     two prices and the coverage are null.
+             */
+            spend_gaps: components["schemas"]["SpendGap"][];
             /**
              * @description The funnel, from visits to the first purchase, with its conversions.
              *     Clicks are null where nothing ties them to the group.
@@ -25182,7 +30148,16 @@ export type components = {
             meta: components["schemas"]["ReportMeta"];
             /** @description The lines, most new payers first; the unknown line last. */
             rows: components["schemas"]["TagRow"][];
-            /** @description All lines together. With a platform picked its spend is not known. */
+            /**
+             * @description Spend under these filters that no platform claims. By platform, the
+             *     spend of the lines and this add up to the total.
+             * @example 160.00
+             */
+            spend_not_split: string;
+            /**
+             * @description All lines together, and the spend no platform claims with them. With
+             *     a platform picked, only that platform's.
+             */
             total: components["schemas"]["TagFigures"];
             /** @description The platform picked; `-` for no `utm_source`, null for all. */
             utm_source?: string | null;
@@ -25358,6 +30333,184 @@ export type components = {
             image_url?: string | null;
             /** @description Title as saved. */
             title: string;
+        };
+        /** @description A terminal to put into a route. */
+        TerminalBody: {
+            /** @description Slug of a funding connector that takes the route's method. */
+            connector_slug: string;
+            /** @description The largest payment to send to it, in the route's `source_currency`; null or 0 for no bound. */
+            max_amount?: string | null;
+            /** @description The smallest payment to send to it, in the route's `source_currency`; null or 0 for no bound. */
+            min_amount?: string | null;
+            /**
+             * Format: int32
+             * @description 0 to 10000: its weight against the other terminals. 50 and 50 halve the payments, and so do 1 and 1.
+             */
+            share: number;
+        };
+        /** @description The counted part of a row. In `terminals` it counts tries, in `orders` whole payments. */
+        TerminalFigures: {
+            /** @description What the provider charges for the payments received, second ones included, by the rates in the `marketing.margin.acquiring_bps` setting. Null when no payment of the row has a rate. */
+            cost?: string | null;
+            /**
+             * Format: int64
+             * @description Payments left out of `cost` because the setting has no rate for them.
+             */
+            cost_unknown: number;
+            /**
+             * Format: double
+             * @description Seconds from the request to the terminal until its answer that the payment exists, on average; in `orders`, from the top-up's creation to the first such answer. Null when unknown: top-ups made before the platform kept this have no such time.
+             */
+            create_seconds_avg?: number | null;
+            /**
+             * Format: double
+             * @description The same, the median.
+             */
+            create_seconds_median?: number | null;
+            /**
+             * Format: int64
+             * @description Of them, how many times the provider made a payment for the client to pay.
+             */
+            created: number;
+            /**
+             * Format: int64
+             * @description The terminal made no payment: it refused the request, failed, or was out of reach.
+             */
+            creation_errors: number;
+            /**
+             * Format: int64
+             * @description Refused by the bank or the provider, a refusal of the client themself included.
+             */
+            declined: number;
+            /**
+             * Format: int64
+             * @description Nobody paid in time.
+             */
+            expired: number;
+            /**
+             * Format: int64
+             * @description Ended unpaid in another way: cancelled by the client or the provider, or for a reason the provider didn't explain.
+             */
+            failed_other: number;
+            /**
+             * Format: int64
+             * @description Paid and credited.
+             */
+            paid: number;
+            /**
+             * Format: int64
+             * @description Paid after the first terminal asked made no payment, never answered, or the client asked for another way to pay.
+             */
+            paid_after_switch: number;
+            /**
+             * Format: double
+             * @description `paid` out of `created`, 0 to 1; null when nothing was created.
+             */
+            paid_of_created?: number | null;
+            /**
+             * Format: double
+             * @description `paid` out of `sent`, 0 to 1. What still waits counts as unpaid.
+             */
+            paid_of_sent?: number | null;
+            /**
+             * Format: int64
+             * @description Paid after another terminal's payment of the same top-up had been credited. Always 0 in `orders`.
+             */
+            paid_second: number;
+            /**
+             * @description What was paid and credited, in the row's currency.
+             * @example 125000
+             */
+            paid_sum: string;
+            /**
+             * Format: double
+             * @description Seconds from the request to the terminal until the platform learned of the payment, on average; in `orders`, from the top-up's creation.
+             */
+            pay_seconds_avg?: number | null;
+            /**
+             * Format: double
+             * @description The same, the median. A few payments made hours later move the average, not this.
+             */
+            pay_seconds_median?: number | null;
+            /**
+             * Format: int64
+             * @description Refunds of these payments that went through, whenever they were made. Partial ones count one each.
+             */
+            refunds: number;
+            refunds_sum: string;
+            /**
+             * Format: int64
+             * @description Second payments of a top-up that was already paid through another terminal. They are not in `paid_sum`.
+             */
+            second_payments: number;
+            /**
+             * Format: int64
+             * @description Second payments sent back to the client. They are not in `refunds`.
+             */
+            second_payments_returned: number;
+            second_payments_returned_sum: string;
+            second_payments_sum: string;
+            /**
+             * Format: int64
+             * @description Tries sent to the terminal; in `orders`, top-ups created. It is the sum of `paid`, `paid_second`, `declined`, `failed_other`, `expired`, `creation_errors` and `waiting`.
+             */
+            sent: number;
+            /**
+             * Format: int64
+             * @description Not over yet, or the terminal has not said what became of the payment.
+             */
+            waiting: number;
+        };
+        /** @description One terminal's tries. */
+        TerminalRow: components["schemas"]["Group"] & components["schemas"]["TerminalFigures"] & {
+            /** @description Slug of the connector. */
+            terminal: string;
+            /** @description Its name as operators set it; null when it has none, then show the slug. */
+            terminal_name?: string | null;
+            /** @description `first` for payments this terminal was the first to be asked for, `history` for those of them the client's earlier payments sent here, `after_switch` for the ones another terminal had been asked for before. Compare terminals by `first`: clients with a good record pay better than new ones, and payments after a switch already went wrong elsewhere. */
+            tries: string;
+        };
+        /** @description A terminal of a route. */
+        TerminalView: {
+            /** @description The connector's name as operators set it; null when it has none, then show the slug. */
+            connector_name?: string | null;
+            /** @description Slug of the funding connector. */
+            connector_slug: string;
+            /** @description The largest payment it takes, in the route's currency; null for no bound. */
+            max_amount?: string | null;
+            /** @description The smallest payment it takes, in the route's currency; null for no bound. */
+            min_amount?: string | null;
+            out_reason?: null | components["schemas"]["SkipReason"];
+            /** @description The connector's own setting: `granted` when only some people may top up through it by this method. The route's `access_mode` is used instead of it, so an open route opens such a terminal to everyone. */
+            own_access_mode: components["schemas"]["AccessMode"];
+            /** @description The verification level the connector needs on its own. The route's `required_level` is used instead of it. */
+            own_required_level?: string | null;
+            /**
+             * Format: int32
+             * @description Its weight against the other terminals. 0: no payment is sent to it at random.
+             */
+            share: number;
+        };
+        /** @description How terminals take payments over a period. */
+        TerminalsMetrics: {
+            /** @description What the rows are broken down by; null when by nothing. */
+            by?: string | null;
+            /**
+             * Format: date-time
+             * @description Start of the period.
+             */
+            from: string;
+            /** @description One row per method, value and currency. A payment that went through several terminals is counted once. */
+            orders: components["schemas"]["OrderRow"][];
+            /** @description One row per terminal, method, kind of try, value and currency. */
+            terminals: components["schemas"]["TerminalRow"][];
+            /** @description The time zone `from` and `to` were read in. */
+            timezone: string;
+            /**
+             * Format: date-time
+             * @description End of the period, not included.
+             */
+            to: string;
         };
         TerminateAllBody: {
             /** @description Why every card is being closed. Required; kept on the job, in the audit log and on every card. */
@@ -25841,6 +30994,15 @@ export type components = {
             /** Format: uuid */
             user_id?: string | null;
         };
+        /**
+         * @example {
+         *       "reason": "The user wrote that they lost access to the bank"
+         *     }
+         */
+        UnlinkBody: {
+            /** @description Why. Required, 500 characters at most; kept with the link and in the audit log. The user doesn't see it. */
+            reason: string;
+        };
         UnlinkTelegramResult: {
             /** @description True when a Telegram link was removed, false when the user had none. */
             removed: boolean;
@@ -25907,7 +31069,11 @@ export type components = {
         };
         /** @description Fields to change on a webhook endpoint. Anything omitted stays as it is. */
         UpdateWebhookBody: {
-            /** @description Event patterns to deliver. Empty means all events. */
+            /**
+             * @description Event patterns to deliver. Empty means all events.
+             *     One-time card codes are the exception: they come only when the list has
+             *     `card.code` itself. For everything and the codes, use `["*", "card.code"]`.
+             */
             event_filter?: string[] | null;
             label?: string | null;
             status?: null | components["schemas"]["EndpointStatus"];
@@ -26241,7 +31407,7 @@ export type components = {
             code: string;
             /** @description ISO 4217 code of `amount`. For a top-up, the currency it is credited in (the wallet's or the card's) when that differs from what is paid. */
             currency?: string | null;
-            /** @description For a top-up: the funding connector, as `funder_slug` of `POST /me/deposits`. Without it, the one a top-up would go through. */
+            /** @description For a top-up: the way to pay, as `funder_slug` of `POST /me/deposits`. Without it, the one a top-up would go through. */
             funder_slug?: string | null;
             method?: null | components["schemas"]["DepositMethod"];
             /** @description `deposit`, `card_issuance`, `subscription` or `signup`. For `signup` a signed-in person always gets `already_registered`: send the code with the sign-up itself. */
@@ -26332,6 +31498,11 @@ export type components = {
             title: string;
             /** Format: int32 */
             version: number;
+            /**
+             * Format: date-time
+             * @description When the version was taken back before it took effect; it never does. Absent on any other.
+             */
+            withdrawn_at?: string | null;
         };
         /** @description Fields to change on a saved version: its date and its note. */
         VersionUpdate: {
@@ -26640,6 +31811,8 @@ export type components = {
             /**
              * @description Event patterns delivered to this endpoint: exact types like `card.created`,
              *     prefixes like `card.*`, or `*`. Empty means all events.
+             *     One-time card codes are the exception: they come only when the list has
+             *     `card.code` itself. For everything and the codes, use `["*", "card.code"]`.
              */
             event_filter: string[];
             /** Format: uuid */
@@ -26797,6 +31970,196 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Readiness"];
                 };
+            };
+        };
+    };
+    document_templates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AffiliateDocumentTemplates"];
+                };
+            };
+            /** @description Missing the affiliates.read permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_forms: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AffiliateForm"][];
+                };
+            };
+            /** @description Missing the affiliates.read permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    save_form: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description `legal`: a status; `payout`: a way to be paid */
+                part: components["schemas"]["AffiliateDetailsPart"];
+                /** @description Names the form for good: Latin lower-case letters, digits and `_` */
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AffiliateFormBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AffiliateForm"];
+                };
+            };
+            /** @description A name, a field, a pattern, a document or its template is wrong (`validation`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing the affiliates.documents.write permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_levels: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AffiliateLevels"];
+                };
+            };
+            /** @description Missing the affiliates.read permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    put_levels: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AffiliateLevelsBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AffiliateLevels"];
+                };
+            };
+            /** @description Two levels with one name or threshold, a value out of bounds, an unknown product, or levels switched on with none in the list (`validation`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing the affiliates.rates.write permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    cancel_levels: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AffiliateLevels"];
+                };
+            };
+            /** @description Missing the affiliates.rates.write permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No levels are announced, or they have started (`wrong_state`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -27031,6 +32394,863 @@ export interface operations {
             };
         };
     };
+    get_offer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AffiliateOfferView"];
+                };
+            };
+            /** @description Missing the affiliates.read permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The offer's document is not published (`offer_not_published`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    publish_offer_edition: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AffiliateOfferEditionBody"];
+            };
+        };
+        responses: {
+            /** @description Published */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AffiliateOfferView"];
+                };
+            };
+            /** @description An empty text or a date in the past (`validation`), or a worse edition that starts before the notice term is over (`too_early`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing the documents.write permission, or the document is edited by a level above yours */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The offer's document is not published; publish its first text in the documents (`offer_not_published`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_offer_edition: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The edition's number */
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AffiliateOfferEditionCard"];
+                };
+            };
+            /** @description Missing the affiliates.read permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such edition (`not_found`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    cancel_offer_edition: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cancelled */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AffiliateOfferView"];
+                };
+            };
+            /** @description Missing the documents.write permission, or the document is edited by a level above yours */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No edition is announced, or it has started (`wrong_state`); or the offer is not published (`offer_not_published`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_affiliate_payouts: {
+        parameters: {
+            query?: {
+                /** @description `formed` (to be sent), `sent` (the outcome is not known), `failed` (to be sent again) or `succeeded`; several separated by commas. */
+                status?: string;
+                affiliate_id?: string;
+                /** @description `true` lists only the ones whose time to be sent has passed, `false` all the others. */
+                overdue?: boolean;
+                /** @description `true` lists only the ones with a document from the affiliate nobody has looked at, `false` all the others. */
+                documents_to_review?: boolean;
+                /** @description Part of the affiliate's name or contact e-mail. */
+                q?: string;
+                /** @description Order of the list: a column name for ascending, or the name after a minus for descending, like `-amount`. The list's description names the columns it sorts by; any other is refused with 400. Left out, the list keeps its usual order, newest first. */
+                sort?: string;
+                /** @description Rows per page, 1 to 200. Default 50; a larger value is refused with 400. */
+                limit?: number;
+                /** @description Where the page starts: the `X-Next-Cursor` header of the previous page, passed back unchanged. Leave it out for the first page. */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    /** @description Cursor of the next page; absent on the last one */
+                    "X-Next-Cursor"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AffiliatePayout"][];
+                };
+            };
+            /** @description `invalid_limit`, `invalid_cursor` or `invalid_sort` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing the affiliates.read permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_affiliate_payout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The payout */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AffiliatePayoutCard"];
+                };
+            };
+            /** @description Missing the affiliates.read permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such payout */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    document_preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The payout */
+                id: string;
+                /** @description The document's `key`, with `made_by: platform` */
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description An HTML page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": unknown;
+                };
+            };
+            /** @description Missing the affiliates.payouts.settle permission, or called with an API token (`person_required`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such payout or document */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The document is made already: download it (`wrong_state`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    correct_document: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The payout */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AffiliateDocumentCorrection"];
+            };
+        };
+        responses: {
+            /** @description Made; the payout as it is now */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AffiliatePayoutCard"];
+                };
+            };
+            /** @description No reason, or a too long one (`validation`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing the affiliates.payouts.settle permission, or called with an API token (`person_required`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such payout */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The document is not made yet (`wrong_state`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    document_file: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The payout */
+                id: string;
+                /** @description The document's version */
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The file */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": unknown;
+                };
+            };
+            /** @description Missing the affiliates.payouts.settle permission, or called with an API token (`person_required`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such document, or it is a link */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Files are not available right now */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    review_document: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The payout */
+                id: string;
+                /** @description The document's version */
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AffiliateDocumentReview"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AffiliatePayoutCard"];
+                };
+            };
+            /** @description Returned without a reason (`validation`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing the affiliates.payouts.settle permission, or called with an API token (`person_required`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such document */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The document was replaced or decided on already (`wrong_state`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    finish_affiliate_payout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The payout */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AffiliatePayoutOutcome"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AffiliatePayoutCard"];
+                };
+            };
+            /** @description `succeeded` without a proof, `failed` without a reason (`validation`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing the affiliates.payouts.settle permission, or called with an API token (`person_required`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such payout */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No transfer waits for its outcome (`wrong_state`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The file is larger than allowed (`file_too_large`) */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The proof is neither a PDF nor a picture (`file_type_not_allowed`) */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description This platform can't take files right now */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    send_affiliate_payout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The payout */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AffiliatePayoutSending"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AffiliatePayoutCard"];
+                };
+            };
+            /** @description A fee below zero, or fees that leave nothing to send (`validation`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing the affiliates.payouts.settle permission, or called with an API token (`person_required`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such payout */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description It is on its way or paid already, or the account or the sum has changed (`wrong_state`, without the list); the affiliate has no account that can be paid now, or no status its documents need (`details_missing`, with the list); a document holds it back (`documents_missing`, with the list) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AffiliateDetailsMissing"];
+                };
+            };
+        };
+    };
+    affiliate_payout_proof: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The payout */
+                id: string;
+                /** @description The transfer */
+                transfer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The file */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": unknown;
+                };
+            };
+            /** @description Missing the affiliates.payouts.settle permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such transfer, or it has no proof */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Files are not available right now */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_statements: {
+        parameters: {
+            query?: {
+                /** @description `submitted`, `confirmed` or `paid`; several separated by commas. */
+                status?: string;
+                affiliate_id?: string;
+                /** @description `true` lists only the ones not checked in time, `false` all the others. */
+                overdue?: boolean;
+                /** @description `true` lists only the ones with an objection that waits for an answer, `false` all the others. */
+                objection?: boolean;
+                /** @description Part of the affiliate's name or contact e-mail. */
+                q?: string;
+                /** @description Order of the list: a column name for ascending, or the name after a minus for descending, like `-amount`. The list's description names the columns it sorts by; any other is refused with 400. Left out, the list keeps its usual order, newest first. */
+                sort?: string;
+                /** @description Rows per page, 1 to 200. Default 50; a larger value is refused with 400. */
+                limit?: number;
+                /** @description Where the page starts: the `X-Next-Cursor` header of the previous page, passed back unchanged. Leave it out for the first page. */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    /** @description Cursor of the next page; absent on the last one */
+                    "X-Next-Cursor"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AffiliateStatement"][];
+                };
+            };
+            /** @description `invalid_limit`, `invalid_cursor` or `invalid_sort` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing the affiliates.read permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_statement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The statement */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminAffiliateStatement"];
+                };
+            };
+            /** @description Missing the affiliates.read permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such statement */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    answer_objection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The statement */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AffiliateStatementNote"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminAffiliateStatement"];
+                };
+            };
+            /** @description No text, or a too long one (`validation`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing the affiliates.statements.review permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such statement */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No objection waits for an answer (`wrong_state`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    confirm_statement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The statement */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AffiliateStatementConfirmation"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminAffiliateStatement"];
+                };
+            };
+            /** @description Missing the affiliates.statements.review permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such statement */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description It is confirmed already, or its amount is another one now (`wrong_state`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    correct_statement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The statement */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AffiliateStatementCorrection"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminAffiliateStatement"];
+                };
+            };
+            /** @description No reason, an amount below zero, or the amount it has already (`validation`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing the affiliates.statements.review permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such statement */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The money was sent already, or nothing would be left in the payout (`wrong_state`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     list_affiliates: {
         parameters: {
             query?: {
@@ -27213,6 +33433,179 @@ export interface operations {
             };
         };
     };
+    affiliate_details: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Affiliate UUID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminAffiliateDetails"];
+                };
+            };
+            /** @description Missing the affiliates.read permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    affiliate_details_in_full: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Affiliate UUID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminAffiliateFullDetails"];
+                };
+            };
+            /** @description Missing the affiliates.payouts.settle permission, or called with an API token (`person_required`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    disable_affiliate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Affiliate UUID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AffiliateDisableBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AffiliateCard"];
+                };
+            };
+            /** @description No reason, or a too long one (`validation`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing the affiliates.decide permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The affiliate is not approved, or is switched off already (`wrong_state`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    enable_affiliate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Affiliate UUID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AffiliateEnableBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AffiliateCard"];
+                };
+            };
+            /** @description Missing the affiliates.decide permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The affiliate is not switched off (`wrong_state`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     switch_link: {
         parameters: {
             query?: never;
@@ -27287,7 +33680,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Missing the affiliates.decide permission */
+            /** @description Missing the affiliates.rates.write permission */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -27296,6 +33689,43 @@ export interface operations {
             };
             /** @description No such affiliate or product */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    cancel_individual_rate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Affiliate UUID */
+                id: string;
+                /** @description Product UUID */
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cancelled */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing the affiliates.rates.write permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No change is announced, or it has started (`wrong_state`) */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -27338,6 +33768,221 @@ export interface operations {
             };
             /** @description No such site of this affiliate */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_tracker: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Affiliate UUID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AffiliateTracker"];
+                };
+            };
+            /** @description Missing the affiliates.read permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such affiliate */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    put_tracker: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Affiliate UUID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AffiliateTrackerBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AffiliateTracker"];
+                };
+            };
+            /** @description No address, one that is not https or leads to a private network, or a wrong parameter or placeholder (`validation`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing the affiliates.tracker.write permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such affiliate */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_deliveries: {
+        parameters: {
+            query?: {
+                /** @description `pending`, `delivered` or `dead_letter`; several separated by commas. */
+                status?: string;
+                /** @description Rows per page, 1 to 200. Default 50; a larger value is refused with 400. */
+                limit?: number;
+                /** @description Where the page starts: the `X-Next-Cursor` header of the previous page, passed back unchanged. Leave it out for the first page. */
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Affiliate UUID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    /** @description Cursor of the next page; absent on the last one */
+                    "X-Next-Cursor"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AffiliateTrackerDelivery"][];
+                };
+            };
+            /** @description `invalid_limit` or `invalid_cursor` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing the affiliates.read permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    retry_delivery: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Affiliate UUID */
+                id: string;
+                /** @description The delivery */
+                delivery_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Queued again */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AffiliateTrackerDelivery"];
+                };
+            };
+            /** @description Missing the affiliates.tracker.write permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such delivery */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description It has not failed (`wrong_state`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    test_tracker: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Affiliate UUID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AffiliateTrackerTest"];
+            };
+        };
+        responses: {
+            /** @description Queued */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AffiliateTrackerDelivery"];
+                };
+            };
+            /** @description Missing the affiliates.tracker.write permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No address is saved yet (`tracker_not_set_up`) */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -27716,6 +34361,134 @@ export interface operations {
             };
             /** @description No such post */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_bot_files: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BotFileList"];
+                };
+            };
+            /** @description Missing the settings.read permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    upload_bot_file: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewBotFile"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BotFile"];
+                };
+            };
+            /** @description The file is empty, damaged or not valid base64 (`validation`), or the photo has too many pixels or is too narrow (`bot_photo_dimensions`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing the settings.write permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The file is larger than allowed (`bot_file_too_large`) */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Neither a JPEG or PNG photo nor an MP4 video (`bot_file_type_not_allowed`) */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description This platform can't take files right now */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    bot_file_content: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The file */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The file */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": unknown;
+                };
+            };
+            /** @description Missing the settings.read permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such file (`not_found`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Files are not available right now */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -31936,7 +38709,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description Card connector slug */
+                /** @description Slug of a card connector or of one that pays users' payments */
                 slug: string;
             };
             cookie?: never;
@@ -32773,8 +39546,12 @@ export interface operations {
                 user_id?: string | null;
                 /** @description Top-ups onto this card. */
                 card_id?: string | null;
-                /** @description Slug of the funding connector; several separated by commas. */
+                /** @description Slug of the funding connector the deposit was paid through or waits at; several separated by commas. */
                 connector_slug?: string | null;
+                /** @description Slug of a funding connector the deposit was sent to at any point, also when another one was paid in the end; several separated by commas. */
+                tried_connector?: string | null;
+                /** @description `true` lists only deposits paid through a connector other than the first one asked, `false` all the others. */
+                paid_after_switch?: boolean | null;
                 /** @description Currency paid, like `USD`; several separated by commas. */
                 currency?: string | null;
                 /** @description How it was paid, like `card` or `sbp`; several separated by commas. */
@@ -32858,8 +39635,12 @@ export interface operations {
                 user_id?: string | null;
                 /** @description Top-ups onto this card. */
                 card_id?: string | null;
-                /** @description Slug of the funding connector; several separated by commas. */
+                /** @description Slug of the funding connector the deposit was paid through or waits at; several separated by commas. */
                 connector_slug?: string | null;
+                /** @description Slug of a funding connector the deposit was sent to at any point, also when another one was paid in the end; several separated by commas. */
+                tried_connector?: string | null;
+                /** @description `true` lists only deposits paid through a connector other than the first one asked, `false` all the others. */
+                paid_after_switch?: boolean | null;
                 /** @description Currency paid, like `USD`; several separated by commas. */
                 currency?: string | null;
                 /** @description How it was paid, like `card` or `sbp`; several separated by commas. */
@@ -32935,7 +39716,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["OperatorDepositRow"];
+                    "application/json": components["schemas"]["OperatorDeposit"];
                 };
             };
             /** @description Missing deposits.read permission */
@@ -32947,6 +39728,120 @@ export interface operations {
             };
             /** @description No such deposit */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    credit_second_payment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Deposit id */
+                id: string;
+                /** @description Id of the attempt, from `attempts` of the deposit */
+                attempt_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SecondPaymentBody"];
+            };
+        };
+        responses: {
+            /** @description The deposit; `second_payment` of the attempt has the amount credited */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperatorDeposit"];
+                };
+            };
+            /** @description No note */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing users.balance.adjust permission, or called with an API token (`person_required`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No second payment with that id on this deposit */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `already_decided`: it is being sent back, was sent back, or was closed by hand. `no_wallet`: clients have no wallet on this deployment. `nothing_to_credit`: the commission takes all of it */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    refund_second_payment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Deposit id */
+                id: string;
+                /** @description Id of the attempt, from `attempts` of the deposit */
+                attempt_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SecondPaymentBody"];
+            };
+        };
+        responses: {
+            /** @description The deposit; `second_payment` of the attempt says how it went */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperatorDeposit"];
+                };
+            };
+            /** @description No note, or the connector is no longer configured */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing deposits.refund permission, or called with an API token (`person_required`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No second payment with that id on this deposit */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `already_decided`: it was credited or closed by hand */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -34247,7 +41142,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Slug already taken */
+            /** @description Slug already taken, or the text of the affiliate offer in force, which changes by publishing an edition (`offer_edition`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -34421,7 +41316,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The version is already in effect, so its date stays */
+            /** @description The version is already in effect, so its date stays; or it is an edition of the affiliate offer, which keeps the date it was announced with (`offer_edition`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -34625,10 +41520,22 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        /** @description Needed only for an item whose `action` is `credit_refund` */
+        requestBody?: {
+            content: {
+                "application/json": null | components["schemas"]["RetryCompensationBody"];
+            };
+        };
         responses: {
             /** @description Done, and the item is closed */
             204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The item's `action` is `credit_refund` and the body has no `question` (`validation`) */
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -34648,7 +41555,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Already closed (`already_resolved`), dismissed (`dismissed`), being repeated right now (`in_progress`), or of a kind that can't be repeated from here (`not_retryable`) */
+            /** @description Already closed (`already_resolved`), dismissed (`dismissed`), being repeated right now (`in_progress`), asking another question than the one you sent (`question_changed`, nothing was credited), or of a kind that can't be repeated from here (`not_retryable`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -35256,6 +42163,122 @@ export interface operations {
                 content?: never;
             };
             /** @description The endpoint is no longer active (`endpoint_inactive`), or the webhook was dismissed (`dismissed`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_funding_routes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FundingRouteView"][];
+                };
+            };
+            /** @description Missing connectors.read permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    put_funding_route: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 3 to 64 characters: lowercase letters, digits, `-` and `_`, a letter first. Not the slug of a connector */
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FundingRouteBody"];
+            };
+        };
+        responses: {
+            /** @description The route as stored */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FundingRouteView"];
+                };
+            };
+            /** @description Bad code, name, price, share or amount; a terminal that is not a funding connector or doesn't take the method; amounts of a terminal or a rule without `source_currency` in the price; a number of `history` out of its range; a rule with no conditions, an unknown value or a terminal that is not in the route. `confirmation_required`: `switch_at_risk` is being switched on without `accept_double_payment_risk` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing funding_routes.write permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A terminal is in another route for this method, the code is a connector's slug, or the method differs from the route's */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    delete_funding_route: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The route's code */
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing funding_routes.write permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such route */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Payments came by this route */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -36523,7 +43546,7 @@ export interface operations {
                     "application/json": components["schemas"]["SpendEntry"];
                 };
             };
-            /** @description A field, the period or the amount is not valid */
+            /** @description A field, the period or the amount is not valid, a platform has no campaign (`platform_needs_campaign`), or the split names a platform twice, has an empty part or comes with `utm_source` (`invalid_split`) */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -36648,7 +43671,7 @@ export interface operations {
                     "application/json": components["schemas"]["SpendEntry"];
                 };
             };
-            /** @description A field, the period or the amount is not valid */
+            /** @description As when entering spend */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -38005,6 +45028,125 @@ export interface operations {
             };
         };
     };
+    get_merchant_routing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Merchant UUID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchantRoutingView"];
+                };
+            };
+            /** @description Missing merchants.read permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such merchant */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    put_merchant_routing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Merchant UUID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MerchantRoutingBody"];
+            };
+        };
+        responses: {
+            /** @description The shares as stored */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchantRoutingView"];
+                };
+            };
+            /** @description A connector that is not assigned to the merchant or is listed twice, a share out of range, no share above 0, a bad currency, a rule with an amount and no `amount_currency`, or a rule with no conditions, an unknown value or an unknown connector */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing merchants.write permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such merchant */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    delete_merchant_routing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Merchant UUID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing merchants.write permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such merchant, or it has no shares */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     admin_get_shop_limit: {
         parameters: {
             query?: never;
@@ -39055,6 +46197,75 @@ export interface operations {
             };
         };
     };
+    merchant_terminals_metrics: {
+        parameters: {
+            query?: {
+                /** @description Days back from now, 1 to 366. 7 when neither this nor `from` is given. */
+                window_days?: number;
+                /**
+                 * @description Start of the period: a moment (`2026-11-01T00:00:00Z`) or a day
+                 *     (`2026-11-01`, from its start in `tz`).
+                 */
+                from?: string;
+                /**
+                 * @description End of the period, not included: a moment, or a day (to its end in
+                 *     `tz`). Now when left out.
+                 */
+                to?: string;
+                /**
+                 * @description The time zone days are counted in, an IANA name such as
+                 *     `Europe/Berlin`. UTC when left out.
+                 */
+                tz?: string;
+                /**
+                 * @description Break the rows down by `country` (of the payer's address), `device`,
+                 *     `system`, `platform` (`site`, `miniapp` or `app`), `amount`,
+                 *     `customer` (`first` top-up or `repeat`, when an earlier one was paid),
+                 *     `payer_bank`, `picked_by` (what chose the terminal: `shares`, `rule`,
+                 *     `history`, `order` after a switch, `no_route` outside routes) or
+                 *     `purpose` (`top_up`, or `payout` for a charge from a linked payment
+                 *     method that pays a shop's QR code and has no top-up fee). Left out, there is one row per terminal, method, kind of try and currency.
+                 */
+                by?: string;
+                /**
+                 * @description With `by=amount`: where one row ends and the next begins, growing
+                 *     amounts separated by commas, up to 20: `1000,5000,20000`. 10, 50,
+                 *     100, 500 and so on up to 1000000 when left out.
+                 */
+                amount_bounds?: string;
+                /** @description Only this merchant's payments. Left out, the payments of all merchants are counted together. */
+                merchant_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TerminalsMetrics"];
+                };
+            };
+            /** @description A period, time zone, breakdown or amounts that can't be read, or a period longer than 366 days */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing the payments.read permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     payments_metrics: {
         parameters: {
             query?: {
@@ -39266,6 +46477,75 @@ export interface operations {
                 content?: never;
             };
             /** @description Missing the users.read permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    terminals_metrics: {
+        parameters: {
+            query?: {
+                /** @description Days back from now, 1 to 366. 7 when neither this nor `from` is given. */
+                window_days?: number;
+                /**
+                 * @description Start of the period: a moment (`2026-11-01T00:00:00Z`) or a day
+                 *     (`2026-11-01`, from its start in `tz`).
+                 */
+                from?: string;
+                /**
+                 * @description End of the period, not included: a moment, or a day (to its end in
+                 *     `tz`). Now when left out.
+                 */
+                to?: string;
+                /**
+                 * @description The time zone days are counted in, an IANA name such as
+                 *     `Europe/Berlin`. UTC when left out.
+                 */
+                tz?: string;
+                /**
+                 * @description Break the rows down by `country` (of the payer's address), `device`,
+                 *     `system`, `platform` (`site`, `miniapp` or `app`), `amount`,
+                 *     `customer` (`first` top-up or `repeat`, when an earlier one was paid),
+                 *     `payer_bank`, `picked_by` (what chose the terminal: `shares`, `rule`,
+                 *     `history`, `order` after a switch, `no_route` outside routes) or
+                 *     `purpose` (`top_up`, or `payout` for a charge from a linked payment
+                 *     method that pays a shop's QR code and has no top-up fee). Left out, there is one row per terminal, method, kind of try and currency.
+                 */
+                by?: string;
+                /**
+                 * @description With `by=amount`: where one row ends and the next begins, growing
+                 *     amounts separated by commas, up to 20: `1000,5000,20000`. 10, 50,
+                 *     100, 500 and so on up to 1000000 when left out.
+                 */
+                amount_bounds?: string;
+                /** @description Only top-ups that came by this funding route, by its code. */
+                route_code?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TerminalsMetrics"];
+                };
+            };
+            /** @description A period, time zone, breakdown or amounts that can't be read, or a period longer than 366 days */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing the deposits.read permission */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -39932,7 +47212,7 @@ export interface operations {
                     "application/json": components["schemas"]["FeeMethod"];
                 };
             };
-            /** @description `rate_bps` is outside 0 to 10000 */
+            /** @description `validation`: a `rate_bps` is outside 0 to 10000, or `steps` is empty, doesn't start at 0, doesn't go up by turnover, or has a rate higher than the step before it */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -40820,6 +48100,60 @@ export interface operations {
             };
         };
     };
+    unlink_by_operator: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Payment method id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UnlinkBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperatorPaymentMethod"];
+                };
+            };
+            /** @description `validation`: no reason, or a reason that is too long */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing the payment_methods.unlink permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `payment_method_not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `payment_method_not_active`: it is unlinked already or was never linked */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     list_payments: {
         parameters: {
             query?: {
@@ -40967,6 +48301,262 @@ export interface operations {
             };
             /** @description No such payment */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_payouts: {
+        parameters: {
+            query?: {
+                /** @description `funding`, `created`, `held`, `sent`, `completed` or `failed`; several separated by commas. */
+                status?: string | null;
+                /** @description `true` lists only the payments that wait for an operator's decision, `false` all the others. */
+                waiting_for_operator?: boolean | null;
+                /** @description What was paid: `qr` (a shop's code) or `recipient` (a wallet or a bank account); several separated by commas. */
+                kind?: string | null;
+                /** @description Where the money came from: `balance`, `card` or `payment_method` (a linked bank account or card); several separated by commas. */
+                source?: string | null;
+                user_id?: string | null;
+                /** @description Slug of the connector; several separated by commas. */
+                connector_slug?: string | null;
+                /** @description The recipient's country, like `TH`; several separated by commas. */
+                country?: string | null;
+                /** @description The recipient's currency, like `THB`; several separated by commas. */
+                currency?: string | null;
+                /** @description Made at or after this moment, RFC 3339 with an offset. */
+                created_from?: string | null;
+                /** @description Made before this moment, RFC 3339 with an offset. */
+                created_to?: string | null;
+                /** @description The user paid at least this much, fees included, decimal string. */
+                total_min?: string | null;
+                /** @description The user paid at most this much, fees included, decimal string. */
+                total_max?: string | null;
+                /** @description Part of the user's email, the shop's name or the provider's id of the payment. */
+                q?: string | null;
+                /** @description Order of the list: a column name for ascending, or the name after a minus for descending, like `-amount`. The list's description names the columns it sorts by; any other is refused with 400. Left out, the list keeps its usual order, newest first. */
+                sort?: string;
+                /** @description Rows per page, 1 to 200. Default 50; a larger value is refused with 400. */
+                limit?: number;
+                /** @description Where the page starts: the `X-Next-Cursor` header of the previous page, passed back unchanged. Leave it out for the first page. */
+                cursor?: string;
+                /** @description `csv` gives the whole list under the same filters and sort as one CSV file instead of a page; `limit` and `cursor` are not used then. It takes the lists.export permission, and is refused with 400 `export_too_large` when the filters find more rows than one file may hold. Left out, the list answers a page as usual. */
+                format?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of payments; with `format=csv`, a text/csv file of the whole list */
+            200: {
+                headers: {
+                    /** @description Cursor of the next page; absent on the last one */
+                    "X-Next-Cursor"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperatorPayoutRow"][];
+                };
+            };
+            /** @description `invalid_limit`, `invalid_cursor`, `invalid_sort`, `invalid_filter` or `export_too_large` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing payouts.read permission, or lists.export for a file */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    payouts_summary: {
+        parameters: {
+            query?: {
+                /** @description `funding`, `created`, `held`, `sent`, `completed` or `failed`; several separated by commas. */
+                status?: string | null;
+                /** @description `true` lists only the payments that wait for an operator's decision, `false` all the others. */
+                waiting_for_operator?: boolean | null;
+                /** @description What was paid: `qr` (a shop's code) or `recipient` (a wallet or a bank account); several separated by commas. */
+                kind?: string | null;
+                /** @description Where the money came from: `balance`, `card` or `payment_method` (a linked bank account or card); several separated by commas. */
+                source?: string | null;
+                user_id?: string | null;
+                /** @description Slug of the connector; several separated by commas. */
+                connector_slug?: string | null;
+                /** @description The recipient's country, like `TH`; several separated by commas. */
+                country?: string | null;
+                /** @description The recipient's currency, like `THB`; several separated by commas. */
+                currency?: string | null;
+                /** @description Made at or after this moment, RFC 3339 with an offset. */
+                created_from?: string | null;
+                /** @description Made before this moment, RFC 3339 with an offset. */
+                created_to?: string | null;
+                /** @description The user paid at least this much, fees included, decimal string. */
+                total_min?: string | null;
+                /** @description The user paid at most this much, fees included, decimal string. */
+                total_max?: string | null;
+                /** @description Part of the user's email, the shop's name or the provider's id of the payment. */
+                q?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListSummary"];
+                };
+            };
+            /** @description `invalid_filter` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing payouts.read permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_payout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Payment id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperatorPayoutRow"];
+                };
+            };
+            /** @description Missing payouts.read permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such payment */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_payout_recipient: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Payment id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutRecipient"];
+                };
+            };
+            /** @description Missing payouts.settle permission, or called with an API token (`person_required`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such payment, or it wasn't made to a wallet or an account */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    settle_payout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Payment id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SettlePayoutBody"];
+            };
+        };
+        responses: {
+            /** @description The payment after the decision */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperatorPayoutRow"];
+                };
+            };
+            /** @description `validation`: no note, or an outcome that isn't about what the payment waits for */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing payouts.settle permission, or called with an API token (`person_required`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such payment */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `not_waiting`: it doesn't wait for a decision (any more). `answered`: the provider has just said how it ended */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -41801,7 +49391,7 @@ export interface operations {
                     "application/json": components["schemas"]["SettingRow"];
                 };
             };
-            /** @description The value does not satisfy the setting's constraint */
+            /** @description The value does not satisfy the setting's constraint (`validation`). For the bot's greeting and reminders also: a text too long for a message with a photo or video (`bot_caption_too_long`), or a file that is not there any more (`bot_file_not_found`); the message says which of them it is about */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -42286,7 +49876,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Missing the storefront.write permission */
+            /** @description Missing the storefront.write permission, or affiliates.rates.write when `affiliate_open`, `affiliate_discount_bps` or `affiliate_reward` changes */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -42295,6 +49885,41 @@ export interface operations {
             };
             /** @description No such product */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    cancel_base_rate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Product UUID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cancelled */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing the affiliates.rates.write permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No change is announced, or it has started (`wrong_state`) */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -42729,6 +50354,58 @@ export interface operations {
             };
         };
     };
+    list_stock_cards: {
+        parameters: {
+            query?: {
+                /** @description Only the cards behind one counter of the stock's `organizations`: `ready`, `reserved`, `not_ready`, or one reason: `not_active`, `on_hold`, `details_storage_off`, `details_missing`, `details_incomplete`, `balance_unknown`, `balance_outdated`, `balance_too_low`. Leave it out for all of them. */
+                state?: string;
+                /** @description Rows per page, 1 to 200. Default 50; a larger value is refused with 400. */
+                limit?: number;
+                /** @description Where the page starts: the `X-Next-Cursor` header of the previous page, passed back unchanged. Leave it out for the first page. */
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Product id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    /** @description Cursor of the next page; absent on the last one */
+                    "X-Next-Cursor"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockCard"][];
+                };
+            };
+            /** @description `invalid_filter`, `invalid_limit` or `invalid_cursor` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing the connectors.read permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such product */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     sync_storefront: {
         parameters: {
             query?: never;
@@ -43045,11 +50722,11 @@ export interface operations {
     list_transactions: {
         parameters: {
             query?: {
-                /** @description Only one kind: `card_spend`, `card_reload`, `payment`, `refund` or `deposit`. */
+                /** @description Only one kind: `card_spend`, `card_reload`, `payment`, `refund`, `deposit` or `payout`. */
                 kind?: string | null;
                 /** @description Only rows in this status, the way their own list names it, e.g. `pending`, `cleared`, `succeeded`, `confirmed` or `failed`. */
                 status?: string | null;
-                /** @description Only what concerns this user: operations on their cards, their top-ups, and refunds they asked for or that return one of their top-ups. Merchants' payments are left out. */
+                /** @description Only what concerns this user: operations on their cards, their top-ups and payments from the balance, and refunds they asked for or that return one of their top-ups. Merchants' payments are left out. */
                 user_id?: string | null;
                 /** @description Happened at or after this moment (`at`), RFC 3339 with an offset. */
                 at_from?: string | null;
@@ -43087,7 +50764,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description None of the four permissions */
+            /** @description None of the five permissions */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -44122,7 +51799,7 @@ export interface operations {
                     "application/json": components["schemas"]["AccessGrant"];
                 };
             };
-            /** @description Not a funding connector, both `days` and `expires_at`, a date in the past, or a note that is too long (`validation`) */
+            /** @description Not a funding connector or route, both `days` and `expires_at`, a date in the past, or a note that is too long (`validation`) */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -44219,6 +51896,60 @@ export interface operations {
             };
         };
     };
+    admin_patch_preferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description User UUID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminPreferencesBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreferencesView"];
+                };
+            };
+            /** @description Unknown channel or category (`validation`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing the users.notifications.write permission, or the user's role has permissions yours doesn't (`permission_ceiling`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `marketing_needs_consent`: advertising can't be switched on for a user; `channel_not_configured`: this installation doesn't send over that channel; or the account's data was erased */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     admin_list_notifications: {
         parameters: {
             query?: {
@@ -44251,6 +51982,36 @@ export interface operations {
             };
             /** @description No such user */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    user_payment_methods: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description User UUID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Empty when there are none */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperatorPaymentMethod"][];
+                };
+            };
+            /** @description Missing the users.read permission */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -44548,6 +52309,42 @@ export interface operations {
         responses: {
             /** @description Cancelled */
             204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    user_autopay: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description User UUID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperatorAutopay"];
+                };
+            };
+            /** @description Missing the subscriptions.read permission */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The user has no subscription */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -45456,7 +53253,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The application is not approved (`affiliate_not_approved`) */
+            /** @description The application is not approved (`affiliate_not_approved`), or the cooperation has ended (`affiliate_disabled`) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -45472,6 +53269,152 @@ export interface operations {
             };
             /** @description The name is taken (`code_taken`), or the site is switched off or codes are not set up yet (`unavailable`) */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    my_details: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AffiliateDetailsView"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Only the owner can do this (`affiliate_owner_required`), or the application is not approved (`affiliate_not_approved`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    change_details: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AffiliateDetailsChange"];
+            };
+        };
+        responses: {
+            /** @description The code is on its way */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AffiliateDetailsCodeSent"];
+                };
+            };
+            /** @description A value is missing or has a wrong format */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AffiliateInvalidDetails"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Only the owner can do this (`affiliate_owner_required`), or the application is not approved (`affiliate_not_approved`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description This form is not offered (`unavailable`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A code was sent a moment ago (`resend_too_soon`), or too many were asked for (`too_many_requests`); the message says when to try again */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The code could not be sent (`delivery_failed`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    confirm_details: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AffiliateDetailsConfirm"];
+            };
+        };
+        responses: {
+            /** @description Changed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AffiliateDetailsView"];
+                };
+            };
+            /** @description The code is wrong, expired or already used (`invalid_code`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Only the owner can do this (`affiliate_owner_required`), or the application is not approved (`affiliate_not_approved`) */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -45543,6 +53486,39 @@ export interface operations {
             };
         };
     };
+    my_levels: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyAffiliateLevels"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The application is not approved (`affiliate_not_approved`), or the cooperation has ended (`affiliate_disabled`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     list_links: {
         parameters: {
             query?: never;
@@ -45592,7 +53568,7 @@ export interface operations {
                     "application/json": components["schemas"]["LinkView"];
                 };
             };
-            /** @description The application is not approved (`affiliate_not_approved`) */
+            /** @description The application is not approved (`affiliate_not_approved`), or the cooperation has ended (`affiliate_disabled`) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -45640,7 +53616,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The application is not approved (`affiliate_not_approved`) */
+            /** @description The application is not approved (`affiliate_not_approved`), or the cooperation has ended (`affiliate_disabled`) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -45677,7 +53653,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The application is not approved (`affiliate_not_approved`) */
+            /** @description The application is not approved (`affiliate_not_approved`), or the cooperation has ended (`affiliate_disabled`) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -45693,6 +53669,299 @@ export interface operations {
             };
             /** @description Files are not available right now */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AffiliateNotificationSettings"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    put_settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AffiliateClientNotices"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AffiliateNotificationSettings"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_notifications: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor from a previous page. */
+                cursor?: string | null;
+                /** @description Page size, 1 to 200. Default 50. */
+                limit?: number | null;
+                /** @description `true` returns unread items only. */
+                unread?: boolean | null;
+                /** @description Only this category. */
+                category?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxPage"];
+                };
+            };
+            /** @description Bad cursor or unknown category (`validation`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    mark_all_read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReadAllBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarkedCount"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    mark_read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The notification */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxItem"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description You have no such notification (`not_found`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    my_offer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The editions; an empty list while the offer is not published */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyOfferEdition"][];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The application is not approved (`affiliate_not_approved`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    answer_offer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AffiliateOfferAnswer"];
+            };
+        };
+        responses: {
+            /** @description Recorded; the editions with your answers */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyOfferEdition"][];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Only the owner can do this (`affiliate_owner_required`), the application is not approved (`affiliate_not_approved`), or the cooperation has ended (`affiliate_disabled`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such edition (`not_found`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The edition is no longer in force (`wrong_state`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    my_offer_edition: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The edition's number */
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AffiliateOfferText"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The application is not approved (`affiliate_not_approved`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such edition (`not_found`) */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -45725,8 +53994,230 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The application is not approved (`affiliate_not_approved`) */
+            /** @description The application is not approved (`affiliate_not_approved`), or the cooperation has ended (`affiliate_disabled`) */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    my_payouts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyAffiliatePayouts"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Only the owner can do this (`affiliate_owner_required`), or the application is not approved (`affiliate_not_approved`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    my_document_preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The payout */
+                id: string;
+                /** @description The document's `key`, with `made_by: platform` */
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description An HTML page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": unknown;
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Only the owner can do this (`affiliate_owner_required`), or the application is not approved (`affiliate_not_approved`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such payout or document (`not_found`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The document is made already: download it (`wrong_state`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    hand_in: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The payout */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AffiliateDocumentHandedIn"];
+            };
+        };
+        responses: {
+            /** @description Handed in; the payout as it is now */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AffiliatePayoutCard"];
+                };
+            };
+            /** @description Neither a file nor a link, both of them, or a link where a file is needed (`validation`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Only the owner can do this (`affiliate_owner_required`), or the application is not approved (`affiliate_not_approved`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description You have no such payout (`not_found`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The payout doesn't ask for this document or doesn't need it now, or the document is accepted already (`wrong_state`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The file is larger than allowed (`file_too_large`) */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Neither a PDF nor a picture (`file_type_not_allowed`) */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description This platform can't take files right now */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    my_document_file: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The payout */
+                id: string;
+                /** @description The document's version */
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The file */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": unknown;
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Only the owner can do this (`affiliate_owner_required`), or the application is not approved (`affiliate_not_approved`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description You have no such document, or it is a link (`not_found`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Files are not available right now */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -45790,8 +54281,199 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The application is not approved (`affiliate_not_approved`) */
+            /** @description The application is not approved (`affiliate_not_approved`), or the cooperation has ended (`affiliate_disabled`) */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    my_statements: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyAffiliateStatements"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Only the owner can do this (`affiliate_owner_required`), or the application is not approved (`affiliate_not_approved`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    send_statement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AffiliateStatementBody"];
+            };
+        };
+        responses: {
+            /** @description Sent */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AffiliateStatement"];
+                };
+            };
+            /** @description `month` is not a month's first day (`validation`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Only the owner can do this (`affiliate_owner_required`), or the application is not approved (`affiliate_not_approved`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Your details are not complete (`details_missing`, with the list); or the month is not over, was sent already or has no rewards in it (`wrong_state`, without the list) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AffiliateDetailsMissing"];
+                };
+            };
+        };
+    };
+    my_statement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The statement */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyAffiliateStatement"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Only the owner can do this (`affiliate_owner_required`), or the application is not approved (`affiliate_not_approved`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description You have no such statement (`not_found`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    object: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The statement */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AffiliateStatementNote"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyAffiliateStatement"];
+                };
+            };
+            /** @description No text, or a too long one (`validation`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Only the owner can do this (`affiliate_owner_required`), or the application is not approved (`affiliate_not_approved`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description You have no such statement (`not_found`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The amount was never corrected, or your objection waits for an answer already (`wrong_state`) */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -45857,6 +54539,64 @@ export interface operations {
             };
         };
     };
+    link_telegram: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AffiliateTelegramLink"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description This platform has no bot, or Telegram doesn't answer (`telegram_not_available`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    unlink_telegram: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Unlinked, or nothing was linked */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     affiliates_list_users: {
         parameters: {
             query?: never;
@@ -45913,7 +54653,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Only the owner invites (`affiliate_owner_required`), or the application is not approved (`affiliate_not_approved`) */
+            /** @description Only the owner invites (`affiliate_owner_required`), the application is not approved (`affiliate_not_approved`), or the cooperation has ended (`affiliate_disabled`) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -46996,7 +55736,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description No funding connector or no exchange rate available */
+            /** @description No funding connector or no exchange rate available. `connector_incompatible`: the way of paying asked for takes no new payments right now */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -47649,7 +56389,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description No funding connector or no exchange rate available */
+            /** @description No funding connector or no exchange rate available. `connector_incompatible`: the way of paying asked for takes no new payments right now */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -47701,7 +56441,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description No funding connector or no exchange rate available */
+            /** @description No funding connector or no exchange rate available. `connector_incompatible`: the way of paying asked for takes no new payments right now */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -49068,6 +57808,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description For a charge from a linked payment method: `charge_limit` (more than one charge may take) or `charge_daily_limit` (more than is left for 24 hours). Offer an ordinary top-up */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description `funding_access_required`: the funding connector or method is not open to your account; `GET /me/funding-options` lists the ones that are. `email_not_verified`: this deployment takes payments only after the account's e-mail address is confirmed; send the code with `POST /me/email/change` and the account's own address. `verification_required`: this way of paying, or the card issued with the top-up, needs the identity verification level in `required_level` */
             403: {
                 headers: {
@@ -49075,21 +57822,28 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description `card_id` is not one of your cards */
+            /** @description `card_id` is not one of your cards. `payment_method_not_found`: `payment_method_id` is not one of your payment methods */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description Idempotency-Key reused with a different body. `payments_on_hold`: a payment on this account was not accepted and new ones wait until support sorts it out. `organization_tops_up`: an organization gave you the card in `card_id`, and only it tops the card up */
+            /** @description Idempotency-Key reused with a different body. `payments_on_hold`: a payment on this account was not accepted and new ones wait until support sorts it out. `organization_tops_up`: an organization gave you the card in `card_id`, and only it tops the card up. `linking_not_available`: this way of paying can't be saved right now, pay without saving it. For a charge from a linked payment method, where nothing was charged: `payment_method_pending`, `payment_method_not_active`, `payment_method_blocked`, `payment_method_unavailable`, `charge_paused` (too soon after linking or after a change of the password or sign-in), `charge_in_progress` (the previous charge has no outcome yet), `charges_off` */
             409: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description No funding connector is configured on this deployment */
+            /** @description `charge_repeated`: the same amount was charged from this payment method less than half a minute ago */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No funding connector is configured on this deployment. `connector_incompatible`: the way of paying named takes no new payments right now, nothing was charged; read `GET /me/funding-options` again. `rate_unavailable`: a charge from a linked payment method can't be checked against its limits because there is no exchange rate right now; nothing was charged, try again in a few minutes */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -49148,7 +57902,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description No exchange rate available; cross-currency deposits are refused rather than priced from a guess */
+            /** @description No exchange rate available; cross-currency deposits are refused rather than priced from a guess. `connector_incompatible`: the funding connector named takes no new payments right now */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -49171,7 +57925,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Deposit found */
+            /** @description Deposit found. `sbp_payment_url` is there only while the link can be paid; `sbp_expires_at` stays */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -49243,6 +57997,62 @@ export interface operations {
             };
             /** @description Idempotency-Key reused with a different body */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    switch_deposit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Deposit id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The deposit with its new link */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing or invalid token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Deposit belongs to another user */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such deposit */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `deposit_over`: it is paid, failed or expired, read it again. `no_other_terminal`: there is nothing else to offer right now, the link the user has still works. `switch_not_allowed`: this deposit can't be paid another way */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `too_soon`: another way was asked for less than 30 seconds ago */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -49593,7 +58403,7 @@ export interface operations {
             };
         };
     };
-    list_notifications: {
+    me_list_notifications: {
         parameters: {
             query?: {
                 /** @description Opaque cursor from a previous page. */
@@ -49635,7 +58445,7 @@ export interface operations {
             };
         };
     };
-    mark_all_read: {
+    me_mark_all_read: {
         parameters: {
             query?: never;
             header?: never;
@@ -49718,7 +58528,7 @@ export interface operations {
             };
         };
     };
-    mark_read: {
+    me_mark_read: {
         parameters: {
             query?: never;
             header?: never;
@@ -49738,6 +58548,353 @@ export interface operations {
                 };
             };
             /** @description No such notification */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    my_payment_methods: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentMethodList"];
+                };
+            };
+            /** @description Missing or invalid token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    unlink_mine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Payment method id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Unlinked, now or earlier */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing or invalid token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `payment_method_not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_my_payouts: {
+        parameters: {
+            query?: {
+                /** @description Rows per page, 1 to 200. Default 50; a larger value is refused with 400. */
+                limit?: number;
+                /** @description Where the page starts: the `X-Next-Cursor` header of the previous page, passed back unchanged. Leave it out for the first page. */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    /** @description Cursor of the next page; absent on the last one */
+                    "X-Next-Cursor"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutView"][];
+                };
+            };
+            /** @description `invalid_limit` or `invalid_cursor` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    create_payout: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Required. */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePayoutBody"];
+            };
+        };
+        responses: {
+            /** @description The payment this quote or key had already made */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutView"];
+                };
+            };
+            /** @description The payment, made now */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutView"];
+                };
+            };
+            /** @description `missing_idempotency_key`, `validation`, `deposit_limit` (the limits of the linked method), `recipient_not_confirmed`, or `invalid_recipient` with the detail in `field` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `insufficient_funds`, `payment_limit`, `daily_limit`, `monthly_limit`, `charge_limit` or `charge_daily_limit` (the limits of charges without going to the bank), or `risk_velocity_count`, `risk_velocity_amount`, `risk_account_age`, `risk_fraud_provider_score` */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `email_not_verified`; `funding_access_required`: charges through the linked method's payment provider aren't open to this account; or `verification_required` with `required_level` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `quote_not_found`: ask for a new quote. `payment_method_not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `cost_increased` or `recipient_changed`, the only two with a new quote in `quote`. The rest have no `quote`: `total_mismatch` (the total or the charge isn't the quote's); `payout_in_progress` (this code or recipient is being paid already); `source_not_available`, `card_not_usable`; the linked method can't be charged now: `payment_method_not_active`, `payment_method_blocked`, `payment_method_unavailable`, `charge_paused`, `charge_in_progress`; `debt_outstanding`; `payments_on_hold`; `not_available`; `idempotency_conflict`; or why the code or the recipient can't be paid any more, as for the quote */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CostIncreased"];
+                };
+            };
+            /** @description `charge_repeated`: the same sum was charged from this method a moment ago, wait half a minute */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `provider_unavailable`, `rate_unavailable` or `temporarily_unavailable`: nothing was charged */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    payout_options: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutOptions"];
+                };
+            };
+        };
+    };
+    quote_qr: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuoteQrBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutQuote"];
+                };
+            };
+            /** @description `validation`: the code is empty or too long, or the amount isn't a positive number with its currency */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `verification_required`: the user needs the level in `required_level` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The code can't be paid: `not_available` (payments by QR are off), `qr_unreadable`, `qr_unsupported`, `qr_expired`, `qr_already_paid`, `amount_out_of_range`, `qr_refused`, `country_not_allowed` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `too_many_quotes` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `provider_unavailable` or `rate_unavailable`: try again in a minute */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    quote_recipient: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuoteRecipientBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutQuote"];
+                };
+            };
+            /** @description `invalid_recipient`: a detail is missing or wrong, `field` names it. `validation`: the amount isn't a positive number the currency can carry */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvalidRecipient"];
+                };
+            };
+            /** @description `verification_required`: the user needs the level in `required_level` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `not_available` (payments to wallets and accounts are off), `destination_not_available` (ask for the options again), `recipient_not_found`, `recipient_refused`, `amount_out_of_range`, `country_not_allowed` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `too_many_quotes` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `provider_unavailable`, `rate_unavailable` or `temporarily_unavailable`: try again in a minute */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_my_payout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Payment id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutView"];
+                };
+            };
+            /** @description No such payment of yours */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -49977,6 +59134,123 @@ export interface operations {
                 };
                 content: {
                     "application/json": null | components["schemas"]["UserSubscriptionView"];
+                };
+            };
+            /** @description Missing or invalid token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    my_autopay: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutopayView"];
+                };
+            };
+            /** @description Missing or invalid token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    set_autopay: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetAutopayBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutopayView"];
+                };
+            };
+            /** @description `validation`: send `method` or `payment_method_id`, one of them */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing or invalid token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `charge_limit`: the plan costs more than one charge may take here */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `verification_required`: this way of paying needs the identity verification level in `required_level` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `payment_method_not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `charges_off`; `subscription_not_charged`: no paid plan is running; `price_changed`: the fee is not the one sent, show the new one and ask again; `link_again`: this payment method was linked for another plan or a lower fee; `payment_method_not_active`; `payments_on_hold`; `linking_not_available`: this way of paying can't be linked right now */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    stop_autopay: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutopayView"];
                 };
             };
             /** @description Missing or invalid token */
@@ -50995,7 +60269,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description `out_of_stock`: no card of this product is ready right now, nothing was charged. `price_changed`: the price is not `expected_price` any more, nothing was charged. `idempotency_conflict`: this `external_id` or `Idempotency-Key` was used for another order. `card_unavailable`: the card set aside for the order could no longer be handed over, and its price goes back to your balance. `holder_data_consent_required`: the card goes out with the holder's real details and the holder hasn't consented to that in their account. `sales_stopped`: new cards can't be bought right now, nothing was charged; your cards, top-ups and statement keep working */
+            /** @description `out_of_stock`: no card of this product is ready right now, nothing was charged. `card_not_ready`: the card set aside for the order can't be handed over in full right now, nothing was charged; send the same order again a little later with the same `external_id`. `price_changed`: the price is above your `expected_price`, nothing was charged. `idempotency_conflict`: this `external_id` or `Idempotency-Key` was used for another order. `card_unavailable`: the card set aside for the order could no longer be handed over, and its price goes back to your balance. `holder_data_consent_required`: the card goes out with the holder's real details and the holder hasn't consented to that in their account. `sales_stopped`: new cards can't be bought right now, nothing was charged; your cards, top-ups and statement keep working */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -51131,7 +60405,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["OrgCardView"];
+                    "application/json": components["schemas"]["OrgToppedUpCardView"];
                 };
             };
             /** @description The card issuer took the top-up and hasn't finished it. Its event comes when it does */
@@ -51145,14 +60419,14 @@ export interface operations {
                     "application/json": components["schemas"]["OrgOperation"];
                 };
             };
-            /** @description `insufficient_funds`: your prepay balance doesn't cover the amount. Nothing was taken, and the same `Idempotency-Key` can be sent again once your balance covers it */
+            /** @description `insufficient_funds`: your prepay balance doesn't cover the amount and the fee on it, if you pay one. Nothing was taken, and the same `Idempotency-Key` can be sent again once your balance covers it */
             402: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description `conflict`: this `Idempotency-Key` was already used for another card, amount or currency. `request_in_progress`: a request with this key is still running; send it again in a moment. `provider_refused`: the card issuer refused the top-up, or a repeat of a top-up that failed. The amount is back on your balance */
+            /** @description `conflict`: this `Idempotency-Key` was already used for another card, amount or currency. `request_in_progress`: a request with this key is still running; send it again in a moment. `provider_refused`: the card issuer refused the top-up, or a repeat of a top-up that failed. The amount and the fee are back on your balance */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -51700,7 +60974,7 @@ export interface operations {
             };
         };
     };
-    get_statement: {
+    org_get_statement: {
         parameters: {
             query?: {
                 /** @description Start of the period, included, RFC 3339. Default: 30 days before `to`. */

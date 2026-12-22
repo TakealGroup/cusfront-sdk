@@ -4,7 +4,7 @@ All notable changes to `@takeal/cusfront-sdk` are documented here. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.10.0] - 2026-12-23
 
 Works with every platform version in `SUPPORTED_MEISTER`; the additions below
 need platform 0.10.0. Payments by QR code, money sent to a wallet or an account,
@@ -13,6 +13,9 @@ switches them on. The README has a section on each, with every error.
 
 ### Added
 
+- A list block of a document or a blog post has `start`, the number an ordered
+  list begins with, when it isn't 1. Pass it to `<ol start>`, or the clauses of a
+  document that text separates all show as 1.
 - A deposit, a card order's included, can carry the SBP payment link itself:
   `sbp_payment_url` and `sbp_expires_at`. Draw it as a QR code on a computer
   and open it on a phone instead of sending the user to `redirect_url`. The
