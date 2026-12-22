@@ -2764,6 +2764,7 @@ describe("codes, referral, subscription", () => {
     monthly_fee: "9.99",
     currency: "USD",
     period_days: 30,
+    renews_at: "2026-12-25T10:00:00.123456Z",
   };
 
   it("subscription.autopay GETs /me/subscription/autopay", async () => {
@@ -2780,6 +2781,7 @@ describe("codes, referral, subscription", () => {
       method: "sbp",
       monthly_fee: "9.99",
       currency: "USD",
+      renews_at: AUTOPAY.renews_at!,
       metadata: { return_url: "https://example.test/subscription" },
     } as const;
     expect(await r.setAutopay(fresh)).toEqual(AUTOPAY);

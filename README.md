@@ -849,6 +849,9 @@ On the consent screen show, before the button:
 
 - the fee and the period: `monthly_fee`, `currency` and `period_days`, for
   example "9.99 USD every 30 days";
+- when the next fee is due: `renews_at`. When it is in the past, that renewal
+  isn't paid yet: show the date all the same, and say that the charge comes as
+  soon as they agree;
 - that the balance is used first, and only the missing part is charged, with
   the top-up fee on top and without asking each time;
 - `smallest_charge` of the chosen option, when it isn't `null`: "The smallest
@@ -873,6 +876,7 @@ const started = await client.subscription.setAutopay({
   method: option.method,
   monthly_fee: autopay.monthly_fee!, // what the user saw
   currency: autopay.currency!,
+  renews_at: autopay.renews_at!, // the date they saw next to it
   metadata: { return_url: `${location.origin}/subscription` },
 });
 showLink(started);
@@ -950,7 +954,16 @@ consent screen and call `setAutopay()` with `method`; the old
 the balance only. A lower price is charged without asking.
 
 A few days before a renewal the platform reminds the user of the sum and where
-it will be taken from.
+it will be taken from. Nothing is charged without that notice: if the reminder
+goes out late, the charge waits as many days after it, and isn't made at all if
+the grace period ends first.
+
+When the renewal is closer than the reminder would be, agreeing with the date in
+sight takes the reminder's place. That is what `renews_at` in `setAutopay()` is
+for: send back the value the user saw. Without it, or with another date,
+agreeing doesn't count as notice. The user is reminded first, and a renewal
+already in its grace period waits too. If your screen doesn't show the date,
+leave `renews_at` out.
 
 ### Switching off, and on again
 
@@ -974,6 +987,7 @@ await client.subscription.setAutopay({
   payment_method_id: picked.id, // one of `linked`
   monthly_fee: autopay.monthly_fee!,
   currency: autopay.currency!,
+  renews_at: autopay.renews_at!,
 });
 ```
 
@@ -1001,7 +1015,8 @@ if (sub?.status === "grace" && charge?.status === "refused" && charge.failure_co
 
 `next_try_at` is `null` when there won't be another attempt at this renewal.
 Either way offer two ways out: top up the balance, or link another method. With
-a new method on, a renewal in its grace period is charged at once.
+a new method on, a renewal in its grace period is charged at once, if the user
+saw the date and you sent `renews_at`. Otherwise they are reminded first.
 
 Check `sub.status` as above: `last_charge` stays after the renewal has been paid
 another way. Word the `failure_code` values you know (`declined`,

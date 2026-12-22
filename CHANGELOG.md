@@ -79,6 +79,10 @@ switches them on. The README has a section on each, with every error.
   and when a refused one is tried again. `setAutopay()` links a method or goes
   on with one linked before, and `stopAutopay()` ends the charges and keeps the
   link.
+- `autopay()` has `renews_at`, the date the next fee is due. Show it next to the
+  fee and send it back with `setAutopay()`. Without it, agreeing doesn't count as
+  notice of the charge: the user gets a reminder first, and a renewal in its
+  grace period waits for it.
 - `paymentMethods.list()` also has the methods linked for the subscription:
   `kind: "recurring"`, always with `can_charge: false` and the reason
   `subscription_only`. Leave them out of the top-up form.

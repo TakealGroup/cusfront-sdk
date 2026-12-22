@@ -186,13 +186,22 @@ export interface SubscriptionAutopay {
   link: SubscriptionAutopayLink | null;
   /** The last charge for the plan, of any renewal. */
   last_charge: SubscriptionCharge | null;
-  /** When a refused charge will be tried again; `null` when it won't be. */
+  /**
+   * When a refused charge will be tried again, or when one that waits for its
+   * reminder may be made; `null` when neither is ahead.
+   */
   next_try_at: string | null;
   /** The plan's fee now, decimal string. Show it and send it back with `setAutopay()`. `null` when no paid plan is running. */
   monthly_fee: string | null;
   currency: string | null;
   /** How many days one fee pays for. */
   period_days: number;
+  /**
+   * When the next fee is due. In the past while a renewal is unpaid. Show it
+   * with the fee and send it back with `setAutopay()`. `null` when no paid plan
+   * is running.
+   */
+  renews_at: string | null;
 }
 
 /** Input for {@link SubscriptionResource.setAutopay}: `method` or `payment_method_id`, one of them. */
@@ -201,6 +210,13 @@ export type SetSubscriptionAutopayInput = {
   monthly_fee: string;
   /** `currency` of `autopay()`. */
   currency: string;
+  /**
+   * `renews_at` of `autopay()`, as the user saw it next to the fee. When the
+   * renewal is closer than the reminder would be, agreeing with this date in
+   * sight takes the reminder's place. Without it the user is reminded first, and
+   * the charge waits. Leave it out if the date wasn't on the screen.
+   */
+  renews_at?: string;
 } & (
   | {
       /** Link a new payment method: a `method` from `options`. */
@@ -258,15 +274,16 @@ export class SubscriptionResource {
 
   /**
    * Charge what the balance lacks from a payment method on every renewal.
-   * Call it only when the user agreed to that after seeing the fee, the period
-   * and `smallest_charge`: it is recorded as their consent
+   * Call it only when the user agreed to that after seeing the fee, the period,
+   * the renewal date and `smallest_charge`: it is recorded as their consent
    * (`recurring_charges`), which is separate from the one to one-click top-ups.
    *
    * With `method` the answer has `link`, where the user confirms at their bank;
    * the same link comes back when asked again within 15 minutes. The method in
    * use stays until the new one is confirmed. With `payment_method_id` nobody
    * goes to the bank. No money is taken for linking. A renewal in its grace
-   * period is charged as soon as this is on.
+   * period is charged as soon as this is on, when `renews_at` was sent. Without
+   * it the user is reminded first, and the charge waits.
    *
    * Errors: 400 `validation`, 402 `charge_limit` (the plan costs more than one
    * charge may take), 403 `verification_required` (thrown as
