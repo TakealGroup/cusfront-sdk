@@ -43,6 +43,14 @@ export type HistoryKind =
   | "card_maintenance"
   /** Money that paid card fees owed. */
   | "debt_payment"
+  /**
+   * A payment from the balance, to a shop by its QR code. `amount` is what
+   * left the balance, fees included, `counter_amount` what the shop got.
+   * Sent by platforms from 0.10.0.
+   */
+  | "payout"
+  /** Money moved from a card to the balance to pay with. Sent by platforms from 0.10.0. */
+  | "card_withdrawal"
   // Any kind added later still type-checks.
   | (string & {});
 
@@ -98,13 +106,14 @@ export interface HistoryItem {
    * A fee charged with the operation. Card issuance and wallet top-ups: in
    * the wallet's currency. A card payment: the card provider's fee, already
    * inside `card_amount` and in its currency, only when the provider names
-   * one.
+   * one. A `payout`: the part of `amount` that is fees.
    */
   fee: HistoryAmount | null;
   /** The card; the source card of a transfer. */
   card: HistoryCard | null;
   /** The destination card of a transfer. */
   to_card: HistoryCard | null;
+  /** The shop, for a card payment or refund and for a `payout`. */
   merchant: { name: string | null; city: string | null; country: string | null } | null;
   /** On a declined payment: a stable code and the reason in plain words. */
   decline_reason: {

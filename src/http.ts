@@ -61,6 +61,13 @@ export interface HttpOptions {
   retried?: boolean;
 }
 
+/** One page of a list. */
+export interface Paged<T> {
+  items: T[];
+  /** Pass as `cursor` for the next page; `null` on the last one. */
+  next_cursor: string | null;
+}
+
 export class HttpClient {
   constructor(
     private readonly baseUrl: string,
@@ -114,6 +121,13 @@ export class HttpClient {
 
   async delete<T>(path: string, opts: HttpOptions = {}): Promise<T> {
     return this.request<T>("DELETE", path, opts);
+  }
+
+  /** GET a page of a list whose cursor comes in the `X-Next-Cursor` header. */
+  async getPage<T>(path: string, opts: HttpOptions = {}): Promise<Paged<T>> {
+    const resp = await this.send("GET", path, opts);
+    const items = await parseResponse<T[]>(resp);
+    return { items, next_cursor: resp.headers.get("X-Next-Cursor") };
   }
 
   /** GET a file. Same auth and refresh as the JSON calls; an error status

@@ -27,6 +27,17 @@ need platform 0.10.0.
   what to show, and `slug` is the route's code, which `funder_slug` takes like
   any other. Such a deposit has `route_code`; find its option by
   `deposit.route_code ?? deposit.connector_slug`.
+- `client.payouts`: the user pays a shop's QR code from their balance, or from
+  a card whose issuer lets money off it. `options()` says whether to offer it,
+  `quoteQr()` reads the scanned code and names the total with the fees,
+  `create()` confirms it once, `get()` and `list()` tell how it went. It is
+  off until the site switches it on.
+- `costIncreasedQuote(error)` reads the new quote when the price went up
+  before the payment was made. The README has the whole flow, with what to do
+  after a lost connection.
+- History has the kinds `payout` (such a payment) and `card_withdrawal` (money
+  moved from a card to the balance to pay with). Count only the first as
+  spending.
 
 ### Changed
 

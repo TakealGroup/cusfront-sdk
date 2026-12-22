@@ -18,6 +18,8 @@ import { DepositsResource } from "./resources/deposits.js";
 import { CardsResource } from "./resources/cards.js";
 export { revealState, priceChangedQuote } from "./resources/cards.js";
 export { depositPayment } from "./resources/deposits.js";
+import { PayoutsResource } from "./resources/payouts.js";
+export { costIncreasedQuote } from "./resources/payouts.js";
 import { BalanceResource } from "./resources/balance.js";
 import { BonusResource } from "./resources/bonus.js";
 import { DebtResource } from "./resources/debt.js";
@@ -104,6 +106,23 @@ export type {
   IssueCardInput,
   FeeKind,
 } from "./resources/deposits.js";
+export type {
+  CreatePayoutInput,
+  ListPayoutsParams,
+  Payout,
+  PayoutCountry,
+  PayoutFailureCode,
+  PayoutKind,
+  PayoutMerchant,
+  PayoutOptions,
+  PayoutPage,
+  PayoutQrOptions,
+  PayoutQuote,
+  PayoutQuoteSource,
+  PayoutSource,
+  PayoutStatus,
+  QuoteQrInput,
+} from "./resources/payouts.js";
 export type {
   DepositTarget,
   FunderMode,
@@ -410,6 +429,8 @@ export interface CusfrontClient {
   readonly auth: AuthResource;
   /** Deposits (money IN via a funder connector, to the wallet or straight onto a card): initiate, get, switch, list, refund. */
   readonly deposits: DepositsResource;
+  /** Payments from the balance: a shop's QR code. Quote, confirm once, poll. */
+  readonly payouts: PayoutsResource;
   /** The ways to top up: each funding connector or route, where its top-ups land and the methods it takes. */
   readonly fundingOptions: FundingOptionsResource;
   /** Cards (money OUT via an issuer connector): the product catalog, create, get, list, update, balance. */
@@ -519,6 +540,7 @@ export function createClient(opts: CreateClientOptions): CusfrontClient {
     ready: (o?: { signal?: AbortSignal }) => fetchReady(http, o),
     auth: new AuthResource(http, tokens, remembered),
     deposits: new DepositsResource(http),
+    payouts: new PayoutsResource(http),
     fundingOptions: new FundingOptionsResource(http),
     cards: new CardsResource(http),
     balance: new BalanceResource(http),

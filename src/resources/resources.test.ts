@@ -17,6 +17,13 @@ import {
   type CardBalance,
   type CardProduct,
 } from "./cards.js";
+import {
+  PayoutsResource,
+  costIncreasedQuote,
+  type Payout,
+  type PayoutOptions,
+  type PayoutQuote,
+} from "./payouts.js";
 import { BalanceResource, type Balance } from "./balance.js";
 import { BonusResource, type BonusPreview, type BonusWallet } from "./bonus.js";
 import { DebtResource, type Debt } from "./debt.js";
@@ -2996,5 +3003,149 @@ describe("SupportResource", () => {
       status: 404,
       code: "not_found",
     });
+  });
+});
+
+describe("PayoutsResource", () => {
+  const MERCHANT = { name: "Mock Store", city: "Hanoi", country: "VN" };
+  const PAYOUT_QUOTE: PayoutQuote = {
+    quote_id: "q_1",
+    merchant: MERCHANT,
+    amount_required: false,
+    amount: "250000",
+    currency: "VND",
+    min_amount: null,
+    max_amount: null,
+    total: "10.54",
+    total_currency: "USD",
+    fee: "0.51",
+    provider_fee: "0.2",
+    service_fee: "0.31",
+    expires_at: null,
+    sources: [
+      {
+        source: "card",
+        card_id: "card_1",
+        card_name: null,
+        card_last4: "4242",
+        from_balance: "4",
+        from_card: "6.54",
+        enough: true,
+      },
+    ],
+  };
+  const PAYOUT: Payout = {
+    id: "po_1",
+    kind: "qr",
+    status: "funding",
+    merchant: MERCHANT,
+    amount: "250000",
+    currency: "VND",
+    total: "10.54",
+    total_currency: "USD",
+    fee: "0.51",
+    source: "card",
+    card_id: "card_1",
+    from_card: "6.54",
+    failure_code: null,
+    money: null,
+    expires_at: null,
+    created_at: "2026-12-22T00:00:00Z",
+    finished_at: null,
+  };
+  const CONFIRM = {
+    quote_id: "q_1",
+    total: "10.54",
+    source: "card",
+    card_id: "card_1",
+    idempotencyKey: "k-pay",
+  };
+
+  it("options GETs /me/payouts/options", async () => {
+    const options: PayoutOptions = {
+      qr: {
+        available: false,
+        countries: [],
+        sources: [],
+        max_amount: null,
+        daily_limit: null,
+        monthly_limit: null,
+        limits_currency: "USD",
+        required_level: null,
+        verification_needed: false,
+      },
+    };
+    const { captured, http } = rig(options);
+    expect(await new PayoutsResource(http).options()).toEqual(options);
+    expect(captured[0]!.url).toBe("https://api.test/v1/me/payouts/options");
+  });
+
+  it("quoteQr POSTs the code unchanged, with the amount only when it was typed", async () => {
+    const { captured, http } = rig(PAYOUT_QUOTE);
+    const payouts = new PayoutsResource(http);
+    expect(await payouts.quoteQr({ payload: " 000201 " })).toEqual(PAYOUT_QUOTE);
+    await payouts.quoteQr({ payload: "000201", amount: "250000", currency: "VND" });
+    expect(captured[0]!.url).toBe("https://api.test/v1/me/payouts/qr/quote");
+    expect(captured[0]!.init.method).toBe("POST");
+    expect(bodyOf(captured[0]!)).toEqual({ payload: " 000201 " });
+    expect(bodyOf(captured[1]!)).toEqual({ payload: "000201", amount: "250000", currency: "VND" });
+  });
+
+  it("create POSTs /me/payouts with the Idempotency-Key in the header only", async () => {
+    const { captured, http } = rig(PAYOUT, 201);
+    expect(await new PayoutsResource(http).create(CONFIRM)).toEqual(PAYOUT);
+    expect(captured[0]!.url).toBe("https://api.test/v1/me/payouts");
+    expect(captured[0]!.init.method).toBe("POST");
+    expect(headersOf(captured[0]!)["Idempotency-Key"]).toBe("k-pay");
+    expect(bodyOf(captured[0]!)).toEqual({
+      quote_id: "q_1",
+      total: "10.54",
+      source: "card",
+      card_id: "card_1",
+    });
+  });
+
+  it("costIncreasedQuote reads the new quote from a 409 and nothing from other errors", async () => {
+    const next = { ...PAYOUT_QUOTE, quote_id: "q_2", total: "11.6" };
+    const thrownBy = (body: unknown) =>
+      new PayoutsResource(rig(body, 409).http).create(CONFIRM).catch((e: unknown) => e);
+    expect(
+      costIncreasedQuote(await thrownBy({ code: "cost_increased", message: "x", quote: next })),
+    ).toEqual(next);
+    const mismatch = await thrownBy({ code: "total_mismatch", message: "x" });
+    expect(isApiError(mismatch) && mismatch.code).toBe("total_mismatch");
+    expect(costIncreasedQuote(mismatch)).toBeUndefined();
+    expect(costIncreasedQuote(undefined)).toBeUndefined();
+  });
+
+  it("list reads the next page's cursor from the header", async () => {
+    const urls: string[] = [];
+    const fake: FetchLike = async (url) => {
+      urls.push(String(url));
+      return new Response(JSON.stringify([PAYOUT]), {
+        headers: urls.length === 1 ? { "X-Next-Cursor": "c+2" } : {},
+      });
+    };
+    const payouts = new PayoutsResource(new HttpClient("https://api.test", inMemoryStore(), fake));
+    const first = await payouts.list();
+    expect(first).toEqual({ items: [PAYOUT], next_cursor: "c+2" });
+    const last = await payouts.list({ cursor: first.next_cursor!, limit: 10 });
+    expect(last.next_cursor).toBeNull();
+    expect(urls).toEqual([
+      "https://api.test/v1/me/payouts",
+      "https://api.test/v1/me/payouts?cursor=c%2B2&limit=10",
+    ]);
+  });
+
+  it("get GETs /me/payouts/{id}", async () => {
+    const failed: Payout = {
+      ...PAYOUT,
+      status: "failed",
+      failure_code: "qr_expired",
+      money: "balance",
+    };
+    const { captured, http } = rig(failed);
+    expect(await new PayoutsResource(http).get("po 1")).toEqual(failed);
+    expect(captured[0]!.url).toBe("https://api.test/v1/me/payouts/po%201");
   });
 });

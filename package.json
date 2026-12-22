@@ -27,6 +27,11 @@
       "import": "./dist/resources/deposits.js",
       "require": "./dist/resources/deposits.cjs"
     },
+    "./payouts": {
+      "types": "./dist/resources/payouts.d.ts",
+      "import": "./dist/resources/payouts.js",
+      "require": "./dist/resources/payouts.cjs"
+    },
     "./funding-options": {
       "types": "./dist/resources/funding-options.d.ts",
       "import": "./dist/resources/funding-options.js",

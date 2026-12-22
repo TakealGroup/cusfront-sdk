@@ -619,6 +619,207 @@ the amount). 503 `connector_incompatible` means this way to top up takes no
 new payments right now and nothing was charged: read
 `fundingOptions.list()` again and offer what is there.
 
+## Paying a shop's QR code
+
+The user scans a shop's payment code, sees what it costs with all the fees,
+and pays from the balance. If the balance is short, the rest can come off one
+of their cards, where the site allows it. Needs platform 0.10.0, and the site
+has to switch it on.
+
+### 1. Whether to offer it
+
+```ts
+const { qr } = await client.payouts.options();
+if (!qr.available) hideScanner();
+else if (qr.verification_needed) goToVerification(qr.required_level!);
+```
+
+`qr.countries` says where codes can be paid. An empty list with `available`
+true means the provider doesn't publish one, so scan and see. `max_amount`,
+`daily_limit` and `monthly_limit` are the site's own limits in
+`limits_currency`, fees included; null is no limit. A platform before 0.10.0
+answers 404 here: hide the scanner then too.
+
+### 2. Scan and quote
+
+The SDK draws no scanner. Use any library that reads QR codes from the camera,
+or `Telegram.WebApp.showScanQrPopup` in the Telegram Mini App. Pass on the
+text exactly as it was read, and keep it out of logs and analytics: it may
+name a person.
+
+```ts
+let quote = await client.payouts.quoteQr({ payload });
+
+if (quote.amount_required) {
+  // The code has no amount. Ask for it in the shop's currency, within
+  // quote.min_amount and quote.max_amount when they are set. A null currency
+  // means the provider didn't say: go by quote.merchant.country.
+  const currency = quote.currency ?? currencyOf(quote.merchant.country);
+  const amount = await askAmount(currency); // "250000"
+  quote = await client.payouts.quoteQr({ payload, amount, currency });
+}
+```
+
+The shop's name and city come from the code, and anyone can print a code. Show
+them as plain text, never as HTML.
+
+### 3. Show the price
+
+Put these on the screen before the Pay button:
+
+- the shop and what it gets: `quote.merchant.name`, `quote.amount`,
+  `quote.currency`;
+- what the user pays: `quote.total` in `quote.total_currency`. It includes
+  `quote.fee`, which is `provider_fee` and `service_fee` together;
+  `provider_fee` is null when the provider doesn't name it;
+- where the money comes from, for the source the user picked.
+
+```ts
+for (const s of quote.sources) {
+  if (s.source === "balance") {
+    addChoice(`Balance: ${s.from_balance} ${quote.total_currency}`, s);
+  } else if (s.source === "card") {
+    addChoice(
+      `Balance: ${s.from_balance}, card •${s.card_last4}: ${s.from_card} ${quote.total_currency}`,
+      s,
+    );
+  } // skip a source you don't know
+}
+```
+
+Disable a choice with `enough: false`. With a card, the balance is always
+spent first. Tell the user before they pay that the card's part moves to the
+balance first and stays there if the payment fails.
+
+### 4. Confirm once
+
+Make the input, with its key, when the user presses Pay. Turn the button off
+until there is an answer, which can take up to half a minute.
+
+```ts
+import { costIncreasedQuote, isApiError, type CreatePayoutInput } from "@takeal/cusfront-sdk";
+
+const input: CreatePayoutInput = {
+  quote_id: quote.quote_id!,
+  total: quote.total!, // the string as it came, not rounded or worked out again
+  source: picked.source,
+  card_id: picked.card_id ?? undefined,
+  idempotencyKey: crypto.randomUUID(),
+};
+
+try {
+  watch(await confirm(input)); // step 5
+} catch (e) {
+  const next = costIncreasedQuote(e);
+  if (next) return showPrice(next); // back to step 3 with the new total
+  showError(e);
+}
+
+async function confirm(input: CreatePayoutInput) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await client.payouts.create(input);
+    } catch (e) {
+      // Below 500 the platform has refused, and nothing was charged.
+      if ((isApiError(e) && e.status < 500) || attempt === 5) throw e;
+      await new Promise((done) => setTimeout(done, 2000));
+    }
+  }
+}
+```
+
+If the connection is lost, the payment may have been made all the same. Repeat
+the request with the same input and the same key, as `confirm` does: a payment
+already made comes back as it is, and a second one isn't made. Never make a new
+key for a repeat, and don't scan the code again until there is an answer. If
+the retries run out, say that you don't know yet how it ended, keep `input`
+(in `sessionStorage`, so a reload doesn't lose it) and let the user try again
+with it.
+
+With `cost_increased` the price went up between the quote and the
+confirmation. Nothing was charged. The answer carries a new quote: show its
+total and ask the user again. Never confirm it for them. It has a `quote_id` of
+its own and needs a new key.
+
+| `e.code` | What happened | What to do |
+|---|---|---|
+| `cost_increased` (409) | The price went up. | Show the quote from `costIncreasedQuote(e)` and ask again. |
+| `total_mismatch` (409) | The `total` sent isn't the quote's. | Show the quote's own `total` and have the user confirm that. Send the string unchanged. |
+| `quote_not_found` (404) | The quote is gone. | Scan the code again. |
+| `payout_in_progress` (409) | The user is already paying this code. | Find that payment in `list()` and show it. |
+| `qr_expired`, `qr_already_paid` (409) | The code can't be paid any more. | The shop has to show a new one. |
+| `qr_unreadable`, `qr_unsupported`, `qr_refused`, `country_not_allowed` (409) | This code can't be paid here. | Say so and offer to scan another one. |
+| `amount_out_of_range` (409) | The amount is outside the provider's limits. | If the user typed it, ask for another one. |
+| `insufficient_funds` (402) | There isn't enough money this way. | Offer another source or a top-up. |
+| `payment_limit`, `daily_limit`, `monthly_limit` (402) | Over the site's limit. | Show `e.message`, it has the figure. |
+| `risk_…` (402) | The site's risk rules refused the payment. | Show `e.message` and point to support. |
+| `source_not_available`, `card_not_usable` (409) | This money can't be used now. | Offer another source. |
+| `debt_outstanding` (409) | The user owes card fees. | Lead to a top-up: it pays them. |
+| `payments_on_hold` (409) | The account's payments wait for support. | Show `e.message` and point to support. |
+| `email_not_verified`, `verification_required` (403) | The user has to confirm the e-mail or their identity first. | Lead them there; the level is in `e.requiredLevel`. |
+| `not_available` (409) | Payments by QR code are off. | Hide the scanner. |
+| `too_many_quotes` (429) | Too many codes in an hour. | Try again later. |
+| `provider_unavailable`, `rate_unavailable`, `temporarily_unavailable` (503) | The payment can't be priced or made now. Nothing was charged. | Try again in a few minutes. |
+| `idempotency_conflict` (409) | The key already made another payment. | A bug in the page: every confirmation needs a key of its own. |
+
+### 5. Wait for the outcome
+
+`create()` often answers with the outcome already. If it doesn't, poll:
+
+```ts
+async function watch(payout: Payout) {
+  while (payout.status === "funding" || payout.status === "processing") {
+    showProgress(payout); // funding: taking the money off the card; processing: paying the shop
+    await new Promise((done) => setTimeout(done, 2000));
+    payout = await client.payouts.get(payout.id).catch((e) => {
+      if (isApiError(e) && e.status < 500) throw e; // signed out, for example
+      return payout; // no answer this time, ask again
+    });
+  }
+  if (payout.status === "completed") return showPaid(payout);
+  showFailed(payout);
+}
+```
+
+It usually takes seconds, but a provider that doesn't answer can keep a
+payment in `processing` for much longer. The money is held meanwhile. Let the
+user leave the screen: a notification tells them how it ended. Don't offer to
+pay the same code again while the payment is open. `client.payouts.list()` has all payments, newest first, a
+page at a time (`{ items, next_cursor }`).
+
+`completed` is the only status that means the shop has the money. When a
+payment has `failed`, tell the user two things. The reason is in
+`failure_code`:
+
+| `failure_code` | What to say |
+|---|---|
+| `qr_expired` | The code ran out before it was paid. Ask the shop for a new one. |
+| `qr_already_paid` | This code has already been paid. |
+| `cost_increased` | The price went up during the payment. Scan again to see the new one. |
+| `amount_out_of_range` | The provider doesn't take this amount. |
+| `insufficient_funds` | There wasn't enough money left on the balance. |
+| `card_refused` | The money couldn't be taken off the card. Pick another way to pay. |
+| `declined` | The provider refused the payment. |
+| `unavailable` | The payment can't be made right now. Try later. |
+| `other`, or a code you don't know | The payment didn't go through. |
+
+And where the money is now, in `money` and `from_card`:
+
+```ts
+function whereTheMoneyIs(p: Payout): string {
+  if (p.money === "card") return "Nothing was taken off your card.";
+  if (p.from_card) {
+    return `${p.from_card} ${p.total_currency} from your card is on your balance now. You can pay with it again.`;
+  }
+  return "Your money is on your balance.";
+}
+```
+
+The second case is the one users ask support about: the money came off the
+card, then the code expired or the shop's provider refused. It doesn't go back
+to the card by itself, so say where it is, and redraw both the balance and the
+card.
+
 ## Card details and PIN
 
 `cards.get(id)` returns the card with the name and billing address it was
@@ -903,6 +1104,11 @@ Each entry reads the same way: `title`, `amount` (always positive) with
   what it has and the rest is a debt line with `fee_kind: "provider"`, which
   then has no `transaction_id`.
 - A transfer between cards is one entry with `card` and `to_card`.
+- A shop's QR code paid from the balance is `kind: "payout"`: `amount` is what
+  left the balance, `fee` the part of it that is fees, and `counter_amount`
+  what the shop got. If a card paid for some of it, that move is an entry of
+  its own, `card_withdrawal`, with `direction: "internal"`. Don't count it as
+  spending.
 - `pending` means the operation isn't finished yet.
 
 New kinds will be added. Show an entry of an unknown `kind` with its
@@ -1924,6 +2130,7 @@ Available now:
 - `@takeal/cusfront-sdk` — `createClient` + types.
 - `@takeal/cusfront-sdk/auth` — auth-only entry.
 - `@takeal/cusfront-sdk/deposits` — `DepositsResource` (money IN via a funder connector) and `depositPayment` (see [Showing the payment](#showing-the-payment)).
+- `@takeal/cusfront-sdk/payouts` — `PayoutsResource` (payments from the balance) and `costIncreasedQuote` (see [Paying a shop's QR code](#paying-a-shops-qr-code)).
 - `@takeal/cusfront-sdk/funding-options` — `FundingOptionsResource` (the ways to top up; see [Topping up a card directly](#topping-up-a-card-directly)).
 - `@takeal/cusfront-sdk/cards` — `CardsResource` (cards backed by the wallet balance).
 - `@takeal/cusfront-sdk/balance` — `BalanceResource` (per-currency wallet balance).
