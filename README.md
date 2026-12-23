@@ -497,7 +497,7 @@ const deposit = await client.deposits.initiate({
   metadata: { return_url: `${location.origin}/wallet?deposit=` },
   idempotencyKey: crypto.randomUUID(),
 });
-showPayment(deposit); // the next section
+showPayment(deposit); // the next section; a refused deposit is "failed" already
 
 // 5. Poll until the deposit settles, then redraw the balance. `expires_at` is
 //    when the deposit stops waiting for the payment.
@@ -505,6 +505,12 @@ const final = await client.deposits.get(deposit.id);
 // final.status: "confirmed" → balance updated; "expired" → nobody paid in
 // time, offer a new quote; "failed" → the bank refused, final.failure_reason says why.
 ```
+
+When the provider refuses the payment at once, `initiate()` doesn't throw: the
+deposit comes back `failed`, with the reason in `failure_reason`. Nothing was
+charged. Offer to try again, with a new `idempotencyKey`: the same key returns
+the same failed deposit. A card order works the same way, `order.deposit` is
+`failed` and no card is held.
 
 A deposit that expired and is paid after all is still credited, at the rate
 of its quote, and turns `confirmed`. The amount outside the method's floor or
@@ -529,7 +535,7 @@ function showPayment(deposit: Deposit) {
       return;
     case "waiting": // the provider hasn't answered yet
       return showSpinner();
-    case "over":
+    case "over":    // paid, refused or expired
       return deposit.status === "confirmed" ? showDone() : offerNewPayment();
   }
 }
@@ -2191,6 +2197,9 @@ withdrawn later; the required ones go with the account.
 [Topping up in one click](#topping-up-in-one-click)). `recurring_charges` is a
 separate consent, to charges by a subscription; `subscription.setAutopay()` gives
 it (see [Paying for the subscription from a linked method](#paying-for-the-subscription-from-a-linked-method)).
+These two are given only there. `client.consents.set()` with `true` records
+nothing for them and doesn't throw, so don't draw them as switches that can be
+turned on: the answer shows where each one really stands.
 Withdrawing the first unlinks at once the payment methods linked under it.
 Withdrawing the second stops the charges at once and leaves the method linked.
 Neither touches the other.
@@ -2838,7 +2847,8 @@ no login needed) — `client.branding.get()` returns `platform_name`,
 `primary_color` / `secondary_color` / `accent_color` hex values, so a
 client app can re-theme itself at runtime and call the balance whatever the
 operator configured. Server values win over the build-time `brand` when both
-are present.
+are present. Any of them can be empty, `platform_name` too: the operator hasn't
+set it, so keep your own (`branding.platform_name || client.brand?.name`).
 
 ## Sub-exports
 
@@ -2899,6 +2909,15 @@ if (!ok) return res.status(401).end();
 
 Algorithm: HMAC-SHA256, header `X-Takeal-Signature: sha256=<hex>`, signed over
 the raw body bytes (no timestamp). Comparison is constant-time.
+
+Webhooks about a failure have `failure_code` next to `failure_reason` from
+platform 0.10.1 on. Choose your own wording by the code, and show the reason for a
+code you don't know: new ones may be added.
+
+| Event | `failure_code` |
+|---|---|
+| `payment.refund_failed` | `declined` (the payment provider refused), `not_sent` (it didn't send the refund), `provider_unavailable` (it could not be asked), `insufficient_funds` (the merchant's balance didn't cover the refund), `other` |
+| `card.*`, `card.reload_failed` to an organization | `declined` (the card provider refused), `provider_unavailable` (it couldn't be asked), `insufficient_funds` (the prepay balance didn't cover it); `null` when nothing failed |
 
 > **Card details:** `client.cards.reveal()` returns the full card number and
 > CVV to the signed-in user, along with the billing address the card is
@@ -3037,6 +3056,19 @@ try {
   } else {
     throw e;
   }
+}
+```
+
+A form the API didn't take is refused with 400 `validation`. When a single field
+is to blame, `field` in the body is its name as you sent it, so the message can go
+next to it. It is absent when there is no such field, and on platforms before
+0.10.1:
+
+```ts
+if (e.code === "validation") {
+  const { field } = e.body as { field?: string }; // "amount", "billing_address.country"
+  if (field) markInvalid(field);
+  else showFormError();
 }
 ```
 

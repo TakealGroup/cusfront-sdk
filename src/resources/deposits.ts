@@ -480,7 +480,10 @@ export class DepositsResource {
    *
    * Pass the result to {@link depositPayment} to know what to show. A deposit
    * that comes back `pending` with neither link waits for its provider: keep
-   * polling `get()` and don't start another one.
+   * polling `get()` and don't start another one. One the provider refused at
+   * once comes back `failed`, not as an error: nothing was charged, and
+   * `failure_reason` says why. Offer to pay again with a new `idempotencyKey`.
+   * (Platforms before 0.10.1 answer such a refusal with a 500.)
    *
    * With `save_payment_method`: 409 `linking_not_available` (pay without
    * saving it).

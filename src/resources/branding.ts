@@ -12,7 +12,8 @@ import type { HttpClient } from "../http.js";
 
 /** Public brand config of the deployment. All strings; empty = use the client default. */
 export interface Branding {
-  /** Platform display name (e.g. the white-label brand). */
+  /** Platform display name (e.g. the white-label brand). Empty while nobody has
+   *  set one: show your own neutral wording then, such as the site's address. */
   platform_name: string;
   /** Name of the merchant-facing portal. */
   merchant_portal_name: string;

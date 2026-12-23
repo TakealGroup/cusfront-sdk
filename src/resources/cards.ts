@@ -1074,7 +1074,10 @@ export class CardsResource {
    * currency, locks the rate and opens the top-up that issues the card.
    * Show the payment `depositPayment(order.deposit)` gives; the card shows as
    * `pending_payment` until the payment is confirmed. The same
-   * `idempotencyKey` returns the same order.
+   * `idempotencyKey` returns the same order. When the provider refuses the
+   * payment at once, the order still comes back, with a `failed` deposit:
+   * nothing was charged and no card is held. Offer to pay again with a new
+   * key.
    * Errors: 400 `unknown_product` / `method_not_available` / a limit of the
    * way of paying, 409 `holder_data_consent_required` (the product has
    * `holder_data_required` and the user has not agreed to it), 409

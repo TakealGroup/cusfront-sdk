@@ -37,8 +37,9 @@ import { anonymousKey, forgetAnalyticsIds } from "./attribution.js";
  * version, they are asked again. {@link ConsentsResource.text} gives the
  * text and says whether the user still has to agree.
  *
- * Two of them stand under linked payment methods. Withdrawing one stops the
- * charges under it at once and leaves the other alone:
+ * Two of them stand under linked payment methods. Each is given only where a
+ * method is linked: `set(kind, true)` records nothing for them. Withdrawing one
+ * stops the charges under it at once and leaves the other alone:
  *
  * - `payment_method_linking`: top-ups from a linked method without going to
  *   the bank. It is given by `save_payment_method` of `deposits.initiate`.
@@ -206,14 +207,16 @@ export class ConsentsResource {
 
   /**
    * Give (`true`) or withdraw (`false`) an optional consent: `marketing`,
-   * `cookies_analytics`, `holder_data_transfer`,
-   * `dispute_documents_transfer`, `payment_method_linking` or
-   * `recurring_charges`. Withdrawing `marketing` turns advertising
+   * `cookies_analytics`, `holder_data_transfer` or
+   * `dispute_documents_transfer`. `payment_method_linking` and
+   * `recurring_charges` can only be withdrawn here: with `true` nothing is
+   * recorded, there is no error, and the answer shows where the consent really
+   * stands. Withdrawing `marketing` turns advertising
    * off in every channel at once; giving it turns on advertising by e-mail.
    * Withdrawing `holder_data_transfer` leaves the user's cards alone and
    * stops new cards whose product has `holder_data_required`. Withdrawing
-   * `payment_method_linking` unlinks the payment methods linked under it;
-   * giving it again doesn't link them back. Withdrawing `recurring_charges`
+   * `payment_method_linking` unlinks the payment methods linked under it; to
+   * link one again, send `save_payment_method` with a top-up. Withdrawing `recurring_charges`
    * stops the charges by the subscription and leaves the method linked; to
    * switch them on, call `subscription.setAutopay()`. A call that changes
    * nothing records nothing, unless it names a card.

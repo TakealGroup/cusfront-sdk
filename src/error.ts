@@ -19,8 +19,10 @@ export class ApiError extends Error {
     /** Human-readable message. English; the consumer maps to its
      *  own i18n layer before showing to end-users. */
     message: string,
-    /** Full parsed response body when available. Carries field-level
-     *  validation details for `code = "validation"`. */
+    /** Full parsed response body when available. With `code = "validation"`
+     *  it has `field`, the name of the wrong field as it was sent (`amount`,
+     *  `items[0].name`), when a single one is to blame; absent otherwise and
+     *  on platforms before 0.10.1. */
     public readonly body?: unknown,
     /** Seconds the server asked to wait before trying again (its
      *  `Retry-After` header, or `retry_after` in the body when the header

@@ -15,6 +15,26 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   payments switched on.
 - An order can answer 409 `order_in_progress` when a request with the same key
   is still being worked on. Send it again in a moment with the same key.
+- A 400 `validation` has `field` in its body when a single field is to blame:
+  its name as you sent it. Put the message next to that field. Needs platform
+  0.10.1.
+- The `payment.refund_failed`, `card.*` and `card.reload_failed` webhooks have
+  `failure_code` next to `failure_reason`. The README lists the codes. Needs
+  platform 0.10.1.
+
+### Changed
+
+- With platform 0.10.1 a top-up or a card order the provider refuses at once
+  comes back with a `failed` deposit, where it used to be a 500. Nothing was
+  charged. If you go to the payment right after `deposits.initiate()` or
+  `cards.order()`, look at the status first, or use `depositPayment()`, which
+  answers `over`.
+- `consents.set()` with `true` records nothing for `payment_method_linking` and
+  `recurring_charges` on platform 0.10.1, and doesn't throw. They are given
+  only where a payment method is linked: by `save_payment_method` of a top-up
+  and by `subscription.setAutopay()`. Withdrawing them works as before.
+- `platform_name` of `branding.get()` can be empty while the operator hasn't
+  set a name. Show a wording of your own then.
 
 ## [0.10.0] - 2026-12-23
 
