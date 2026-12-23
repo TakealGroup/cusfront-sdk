@@ -6,6 +6,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.10.1] - 2026-12-24
+
 ### Added
 
 - `client.cards.order()` takes `paymentMethodId` and charges the card order from
