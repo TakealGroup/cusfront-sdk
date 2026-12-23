@@ -822,9 +822,48 @@ works until its term ends, so unlink it once the new one has `can_charge`.
 
 ### Ordering a card
 
-`client.cards.order()` and an order made with the sign-in don't take a linked
-method and don't link one: the user pays for the card at the bank. Don't show
-linked methods or the box on that form.
+A signed-in user can pay for a new card from a linked method too. It needs
+platform 0.10.1; an older one opens an ordinary payment instead. Quote the
+order with the method's `funder_slug`, show the amount and the method, and
+charge when the user presses the button:
+
+```ts
+// `picked` is the one of `usable` the user chose, as for a top-up.
+const quote = await client.cards.quote({
+  productId,
+  method: picked.method,
+  funderSlug: picked.funder_slug,
+});
+
+// When the user presses "Get the card". Turn the button off until there is an answer.
+const order = await client.cards.order({
+  productId,
+  method: picked.method,
+  paymentMethodId: picked.id,
+  expectedAmount: quote.amount,
+  expectedCurrency: quote.currency,
+  idempotencyKey, // made once for this order and kept until it has an answer
+});
+watchCharge(order.deposit);
+```
+
+No page opens. `order.deposit` is `confirmed` (the card is being issued),
+`failed` or `pending`, and `watchCharge` from
+[above](#topping-up-from-a-linked-method) follows it. After a failed charge
+nothing was taken and no card is held, and the promo code and bonuses are free
+again: show `deposit.failure_reason` and offer to pay the usual way, with a new
+key. While the deposit is `pending` the card shows as `pending_payment`. Don't
+offer to order it again: the bank may still take the money.
+
+If the connection is lost, repeat the order with the same input and the same
+key, as `charge` does for a top-up. 409 `order_in_progress` means that the
+first request is still being worked on: wait a second or two and repeat it the
+same way. The refusals in the table above apply here as well, with nothing
+charged and nothing held.
+
+A card order doesn't link a method, so don't show the box on its form. On the
+form where the user orders a card while signing in there are no linked methods
+to show yet.
 
 ## Paying for the subscription from a linked method
 

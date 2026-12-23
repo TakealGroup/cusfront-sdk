@@ -4,6 +4,18 @@ All notable changes to `@takeal/cusfront-sdk` are documented here. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- `client.cards.order()` takes `paymentMethodId` and charges the card order from
+  a linked bank account or card, without a trip to the bank. If the bank
+  refuses, nothing is charged and no card is held. After a lost connection
+  repeat the order with the same key. Needs platform 0.10.1 and one-click
+  payments switched on.
+- An order can answer 409 `order_in_progress` when a request with the same key
+  is still being worked on. Send it again in a moment with the same key.
+
 ## [0.10.0] - 2026-12-23
 
 Works with every platform version in `SUPPORTED_MEISTER`; the additions below

@@ -341,6 +341,22 @@ describe("CardsResource", () => {
     });
   });
 
+  it("order charges a linked method", async () => {
+    const { captured, http } = rig({ deposit: { id: "dep_1", status: "confirmed" } });
+    await new CardsResource(http).order({
+      productId: "prod_1",
+      method: "sbp",
+      paymentMethodId: "pm_1",
+      idempotencyKey: "key-3",
+    });
+    expect(headersOf(captured[0]!)["Idempotency-Key"]).toBe("key-3");
+    expect(bodyOf(captured[0]!)).toEqual({
+      product_id: "prod_1",
+      method: "sbp",
+      payment_method_id: "pm_1",
+    });
+  });
+
   const QUOTE: CardOrderQuote = {
     amount: "1449",
     currency: "RUB",

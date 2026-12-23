@@ -10,8 +10,9 @@ import type { DepositMethod } from "./deposits.js";
  *   DELETE /me/payment-methods/{id} → unlink
  *
  * A `one_click` one is linked with a top-up (`save_payment_method` of
- * `deposits.initiate`) and charged by another (`payment_method_id`) or by a
- * payment by QR code (`payouts.create`). A `recurring` one is linked with
+ * `deposits.initiate`) and charged by another (`payment_method_id`), by a card
+ * order (`paymentMethodId` of `cards.order`) or by a payment by QR code
+ * (`payouts.create`). A `recurring` one is linked with
  * `subscription.setAutopay()`.
  */
 
@@ -51,7 +52,7 @@ export type PaymentMethodUnavailableReason =
 
 /** A bank account or a card the user linked. */
 export interface PaymentMethod {
-  /** Send it as `payment_method_id` to `deposits.initiate`. A payout takes it from its quote. */
+  /** Send it as `payment_method_id` to `deposits.initiate` or as `paymentMethodId` to `cards.order`. A payout takes it from its quote. */
   id: string;
   kind: PaymentMethodKind;
   /** `sbp` is a bank account. Send the same `method` when topping up. */
@@ -66,7 +67,7 @@ export interface PaymentMethod {
    * as `connectorSlug` to `deposits.quote`.
    */
   funder_slug: string;
-  /** Whether a top-up can be charged from it now. */
+  /** Whether a top-up or a card order can be charged from it now. */
   can_charge: boolean;
   /** Why not; `null` when it can. */
   unavailable_reason: PaymentMethodUnavailableReason | null;

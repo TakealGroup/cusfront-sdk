@@ -567,6 +567,14 @@ export interface CardOrderInput {
   expectedAmount?: string;
   /** `currency` of the same quote. Sent as `expected_currency`. */
   expectedCurrency?: string;
+  /**
+   * Charge a linked method, by its `id` from `paymentMethods.list()`: nobody
+   * goes to the bank. `method` has to be that method's. Leave `funderSlug` out
+   * or send the method's `funder_slug`; quote the order with it. Sent as
+   * `payment_method_id`. Needs platform 0.10.1; an older one ignores it and
+   * opens an ordinary payment.
+   */
+  paymentMethodId?: string;
 }
 
 /**
@@ -759,6 +767,7 @@ export function cardOrderBody(input: CardOrderInput): Record<string, unknown> {
   if (ids !== undefined) body["analytics_ids"] = ids;
   if (input.expectedAmount !== undefined) body["expected_amount"] = input.expectedAmount;
   if (input.expectedCurrency !== undefined) body["expected_currency"] = input.expectedCurrency;
+  if (input.paymentMethodId !== undefined) body["payment_method_id"] = input.paymentMethodId;
   return body;
 }
 
@@ -1073,8 +1082,16 @@ export class CardsResource {
    * ones wait until support sorts it out: show the message and point the
    * user to support), 409 `price_changed` (the order came to another amount
    * than `expectedAmount`; no payment was opened, and
-   * {@link priceChangedQuote} gives the new quote), 503 no funding connector
-   * or no exchange rate.
+   * {@link priceChangedQuote} gives the new quote), 409 `order_in_progress`
+   * (a request with the same key is placing this order: send it again in a
+   * moment with the same key), 503 no funding connector or no exchange rate.
+   *
+   * With `paymentMethodId` there is nothing to show: the deposit comes back
+   * `confirmed`, `failed` (nothing was charged and no card is held), or
+   * `pending` until the bank answers. No answer (a network error or a 5xx)
+   * doesn't mean nothing was charged: repeat the same input with the same
+   * `idempotencyKey`, never with a new one. The refusals of a charge are
+   * those of `deposits.initiate` with `payment_method_id`.
    */
   async order(input: CardOrderInput & { idempotencyKey: string }): Promise<CardOrder> {
     const { idempotencyKey, ...order } = input;
